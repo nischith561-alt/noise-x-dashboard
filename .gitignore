@@ -1,0 +1,6 @@
+/.noisex-device-token
+**/.noisex-device-token
+.env
+.env.*
+*.local
+node_modules/
