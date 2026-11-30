@@ -3,429 +3,673 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090d16">
-  <meta name="description" content="Noise X tracks relative loudness changes from an ESP32 analog microphone.">
-  <title>Noise X | Sound intelligence</title>
+  <meta name="theme-color" content="#060b14">
+  <meta name="description" content="Hear X — Hear the city. See the noise. Relative acoustic loudness dashboard and environment-aware mitigation guide powered by ESP32.">
+  <title>Hear X | Sound intelligence</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #090d16;
-      --panel: #111827;
-      --panel-soft: #151f30;
-      --line: rgba(157, 177, 205, .13);
-      --text: #eef4ff;
-      --muted: #8d9bb2;
+      --bg: #050912;
+      --bg-elevated: #0b1220;
+      --panel: rgba(14, 22, 37, .88);
+      --panel-solid: #0f1829;
+      --panel-soft: #152136;
+      --line: rgba(130, 174, 219, .14);
+      --line-strong: rgba(102, 228, 238, .28);
+      --text: #eef5ff;
+      --muted: #8c9db8;
       --cyan: #66e4ee;
+      --teal: #2dd4bf;
       --lime: #c8f36a;
       --noticeable: #4ade80;
-      --violet: #a792ff;
+      --violet: #a78bfa;
       --amber: #ffcb71;
       --rose: #ff7b91;
-      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+      --gauge-color: #66e4ee;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .38);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
     }
 
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
 
     body {
+      position: relative;
       min-width: 320px;
       min-height: 100vh;
       margin: 0;
       color: var(--text);
       background:
-        radial-gradient(ellipse at 75% -8%, rgba(80, 107, 177, .2), transparent 35rem),
-        radial-gradient(ellipse at 0% 40%, rgba(32, 190, 194, .07), transparent 28rem),
+        radial-gradient(ellipse 65% 45% at 82% -6%, rgba(102, 228, 238, .15), transparent 60%),
+        radial-gradient(ellipse 50% 42% at 10% 25%, rgba(167, 139, 250, .1), transparent 58%),
+        radial-gradient(ellipse 45% 40% at 92% 78%, rgba(45, 212, 191, .08), transparent 60%),
         var(--bg);
+      overflow-x: hidden;
     }
 
-    button, input { font: inherit; }
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: radial-gradient(rgba(148, 179, 214, .08) 1px, transparent 1px);
+      background-size: 26px 26px;
+      mask-image: radial-gradient(circle at 50% 35%, black 35%, transparent 90%);
+      content: "";
+      pointer-events: none;
+    }
+
+    button, input, select { font: inherit; }
     button { color: inherit; }
     a { color: inherit; text-decoration: none; }
-    button:focus-visible, a:focus-visible, input:focus-visible {
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
       outline: 2px solid var(--cyan);
-      outline-offset: 3px;
+      outline-offset: 2px;
     }
 
     .app-shell { display: flex; min-height: 100vh; }
 
+    /* Sidebar */
     .sidebar {
       position: sticky;
       top: 0;
       display: flex;
-      width: 242px;
+      width: 256px;
       height: 100vh;
-      flex: 0 0 242px;
+      flex: 0 0 256px;
       flex-direction: column;
-      padding: 28px 17px 20px;
+      padding: 26px 16px 20px;
       border-right: 1px solid var(--line);
-      background: rgba(9, 13, 22, .76);
-      backdrop-filter: blur(18px);
+      background: rgba(6, 10, 20, .86);
+      backdrop-filter: blur(20px);
+      z-index: 30;
     }
 
-    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px; }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 14px; }
     .brand-mark {
+      position: relative;
       display: grid;
-      width: 39px;
-      height: 39px;
-      flex: 0 0 39px;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
       place-items: center;
-      border: 1px solid rgba(102, 228, 238, .27);
-      border-radius: 13px;
+      border: 1px solid rgba(102, 228, 238, .35);
+      border-radius: 14px;
       color: var(--cyan);
-      background: linear-gradient(145deg, rgba(102, 228, 238, .18), rgba(167, 146, 255, .09));
-      box-shadow: inset 0 0 20px rgba(102, 228, 238, .08), 0 0 24px rgba(102, 228, 238, .06);
+      background: linear-gradient(145deg, rgba(102, 228, 238, .22), rgba(167, 139, 250, .14));
+      box-shadow: inset 0 0 18px rgba(102, 228, 238, .12), 0 0 26px rgba(102, 228, 238, .14);
     }
-    .brand-mark svg { width: 23px; height: 23px; }
-    .brand-name { font-size: 19px; font-weight: 760; letter-spacing: -.7px; }
-    .brand-name span { color: var(--cyan); }
-    .brand-tagline { margin-top: 3px; color: var(--muted); font-size: 8px; font-weight: 750; letter-spacing: 1.35px; }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { display: block; font-size: 20px; font-weight: 800; letter-spacing: -.7px; line-height: 1.05; }
+    .brand-name span {
+      background: linear-gradient(120deg, var(--cyan), var(--teal));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand-tagline {
+      display: block;
+      margin-top: 4px;
+      color: #89a0be;
+      font-size: 8px;
+      font-weight: 760;
+      letter-spacing: 1.35px;
+      text-transform: uppercase;
+    }
 
     .nav-label {
-      margin: 43px 10px 11px;
-      color: #64728a;
+      margin: 34px 10px 10px;
+      color: #5f708b;
       font-size: 9px;
       font-weight: 760;
-      letter-spacing: 1.45px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
     }
     .nav-list { display: grid; gap: 5px; }
     .nav-link {
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-height: 43px;
+      gap: 11px;
+      min-height: 42px;
       padding: 0 12px;
       border: 1px solid transparent;
-      border-radius: 11px;
-      color: #9aa8bd;
+      border-radius: 12px;
+      color: #93a4be;
       font-size: 12px;
       font-weight: 620;
-      transition: color .18s ease, background .18s ease, border-color .18s ease;
+      transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
     }
-    .nav-link svg { width: 16px; height: 16px; opacity: .8; }
-    .nav-link:hover, .nav-link.active {
-      border-color: rgba(102, 228, 238, .11);
+    .nav-link svg { width: 16px; height: 16px; opacity: .82; flex: 0 0 auto; }
+    .nav-link:hover {
+      border-color: rgba(102, 228, 238, .14);
       color: var(--text);
-      background: linear-gradient(90deg, rgba(102, 228, 238, .1), rgba(102, 228, 238, .025));
+      background: rgba(102, 228, 238, .06);
+      transform: translateX(2px);
+    }
+    .nav-link.active {
+      border-color: rgba(102, 228, 238, .24);
+      color: var(--text);
+      background: linear-gradient(90deg, rgba(102, 228, 238, .16), rgba(45, 212, 191, .04));
+      box-shadow: inset 2px 0 0 var(--cyan);
     }
     .nav-link.active svg { color: var(--cyan); opacity: 1; }
 
-    .sidebar-foot { margin-top: auto; }
-    .calibration-note {
-      padding: 14px;
-      border: 1px solid rgba(255, 203, 113, .15);
-      border-radius: 13px;
-      background: rgba(255, 203, 113, .045);
+    .sidebar-scene-box {
+      margin-top: 20px;
+      padding: 12px;
+      border: 1px solid rgba(102, 228, 238, .16);
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgba(102, 228, 238, .08), rgba(17, 25, 42, .6));
     }
-    .calibration-note strong { display: block; margin-bottom: 6px; color: #f2d69d; font-size: 10px; }
-    .calibration-note p { margin: 0; color: #9d9b91; font-size: 9px; line-height: 1.55; }
-    .side-footline { display: flex; align-items: center; gap: 7px; margin: 16px 8px 0; color: #748198; font-size: 9px; }
-    .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px rgba(200, 243, 106, .7); }
+    .sidebar-scene-kicker { color: var(--cyan); font-size: 8px; font-weight: 760; letter-spacing: 1.25px; text-transform: uppercase; }
+    .sidebar-scene-name { margin-top: 5px; color: var(--text); font-size: 12px; font-weight: 700; }
+    .sidebar-scene-sub { margin-top: 3px; color: var(--muted); font-size: 9px; line-height: 1.45; }
 
-    .main-area { width: calc(100% - 242px); min-width: 0; }
+    .sidebar-foot { margin-top: auto; padding-top: 16px; }
+    .calibration-note {
+      padding: 13px;
+      border: 1px solid rgba(255, 203, 113, .18);
+      border-radius: 13px;
+      background: rgba(255, 203, 113, .05);
+    }
+    .calibration-note strong { display: block; margin-bottom: 5px; color: #f4d99f; font-size: 10px; }
+    .calibration-note p { margin: 0; color: #a7a397; font-size: 9px; line-height: 1.55; }
+    .side-footline { display: flex; align-items: center; gap: 7px; margin: 14px 6px 0; color: #74849d; font-size: 9px; }
+    .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px rgba(200, 243, 106, .75); animation: beacon 2.4s ease-in-out infinite; }
+    @keyframes beacon { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+
+    /* Topbar & Main */
+    .main-area { width: calc(100% - 256px); min-width: 0; }
     .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
       display: flex;
-      min-height: 76px;
+      min-height: 70px;
       align-items: center;
       justify-content: flex-end;
-      gap: 12px;
-      padding: 0 clamp(20px, 4vw, 58px);
+      gap: 10px;
+      padding: 0 clamp(18px, 3.8vw, 52px);
       border-bottom: 1px solid var(--line);
-      background: rgba(9, 13, 22, .36);
+      background: rgba(6, 10, 20, .92);
+      backdrop-filter: blur(18px);
     }
-    .top-label { margin-right: auto; color: #67758d; font-size: 10px; font-weight: 710; letter-spacing: 1.25px; text-transform: uppercase; }
-    .connection-pill, .time-pill {
+    .top-label { margin-right: auto; display: flex; align-items: center; gap: 10px; color: #7b8ca6; font-size: 10px; font-weight: 720; letter-spacing: 1.25px; text-transform: uppercase; }
+    .top-label-badge {
+      padding: 4px 8px;
+      border: 1px solid rgba(102, 228, 238, .22);
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(102, 228, 238, .08);
+      font-size: 8px;
+      letter-spacing: 1px;
+    }
+    .scene-pill, .connection-pill, .time-pill {
       display: inline-flex;
       min-height: 32px;
       align-items: center;
-      gap: 8px;
-      padding: 0 11px;
+      gap: 7px;
+      padding: 0 12px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      color: #aab8ca;
-      background: rgba(17, 24, 39, .74);
+      color: #b7c6db;
+      background: rgba(15, 24, 41, .82);
       font-size: 10px;
       font-weight: 650;
+      white-space: nowrap;
     }
+    .scene-pill { border-color: rgba(102, 228, 238, .22); color: #ccf7fb; background: rgba(102, 228, 238, .08); cursor: pointer; transition: border-color .18s ease, background .18s ease; }
+    .scene-pill:hover { border-color: rgba(102, 228, 238, .45); background: rgba(102, 228, 238, .14); }
     .connection-pill .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
-    .connection-pill.online .status-dot { background: var(--lime); box-shadow: 0 0 9px rgba(200, 243, 106, .65); }
+    .connection-pill.online { border-color: rgba(200, 243, 106, .24); }
+    .connection-pill.online .status-dot { background: var(--lime); box-shadow: 0 0 9px rgba(200, 243, 106, .75); }
     .time-pill { color: var(--muted); font-variant-numeric: tabular-nums; }
 
-    main { width: min(1470px, 100%); margin: 0 auto; padding: 38px clamp(20px, 4vw, 58px) 48px; }
-    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
-    .eyebrow { margin-bottom: 9px; color: var(--cyan); font-size: 9px; font-weight: 760; letter-spacing: 1.6px; text-transform: uppercase; }
-    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); font-weight: 690; letter-spacing: -1.35px; }
-    .heading-copy { max-width: 610px; margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
-    .heading-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex: 0 0 auto; }
-    .gps-coordinate-readout { display: flex; align-items: baseline; gap: 7px; }
-    .gps-coordinate-readout span { color: #8492a8; font-size: 8px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    main { width: min(1460px, 100%); margin: 0 auto; padding: 30px clamp(18px, 3.8vw, 52px) 54px; }
+
+    /* Hero Heading */
+    .page-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+      padding: 22px 24px;
+      border: 1px solid rgba(102, 228, 238, .16);
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(102, 228, 238, .14), transparent 45%),
+        radial-gradient(circle at 12% 90%, rgba(167, 139, 250, .1), transparent 42%),
+        linear-gradient(135deg, rgba(16, 25, 44, .92), rgba(9, 14, 26, .95));
+      box-shadow: var(--shadow);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 4px 10px;
+      border: 1px solid rgba(102, 228, 238, .22);
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(102, 228, 238, .07);
+      font-size: 9px;
+      font-weight: 760;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 780;
+      letter-spacing: -1.3px;
+      line-height: 1.08;
+    }
+    .hero-accent {
+      background: linear-gradient(110deg, #eef5ff 10%, var(--cyan) 65%, var(--teal) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .heading-copy { max-width: 620px; margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .heading-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; flex: 0 0 auto; }
+    .gps-coordinate-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid rgba(157, 177, 205, .12);
+      border-radius: 10px;
+      background: rgba(6, 10, 19, .55);
+    }
+    .gps-coordinate-readout span { color: #8492a8; font-size: 8px; font-weight: 720; letter-spacing: .6px; text-transform: uppercase; }
     .gps-coordinate-readout strong { color: #c9ffdc; font-size: 11px; font-variant-numeric: tabular-nums; }
+
     .button {
       display: inline-flex;
-      min-height: 37px;
+      min-height: 38px;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 0 13px;
+      padding: 0 14px;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      color: #c5d0df;
-      background: rgba(19, 28, 43, .9);
+      border-radius: 11px;
+      color: #d6e2f1;
+      background: rgba(20, 31, 50, .9);
       cursor: pointer;
       font-size: 10px;
       font-weight: 690;
-      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
     }
-    .button:hover { transform: translateY(-1px); border-color: rgba(102, 228, 238, .35); background: #19263a; }
+    .button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(102, 228, 238, .42);
+      background: #1a2942;
+      box-shadow: 0 8px 24px rgba(102, 228, 238, .12);
+    }
     .button svg { width: 14px; height: 14px; }
-    .button.primary { border-color: rgba(102, 228, 238, .26); color: #07151b; background: var(--cyan); }
-    .button.primary:hover { background: #8af0f5; }
-    .button.subtle { background: transparent; }
+    .button.primary { border-color: rgba(102, 228, 238, .3); color: #05161c; background: linear-gradient(120deg, var(--cyan), var(--teal)); }
+    .button.subtle { background: rgba(12, 19, 32, .75); }
 
-    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.44fr) minmax(275px, .86fr); gap: 15px; }
+    /* Bento Panels */
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(275px, .82fr); gap: 16px; }
     .panel {
       position: relative;
+      z-index: 1;
       min-width: 0;
       overflow: hidden;
       border: 1px solid var(--line);
-      border-radius: 17px;
-      background: linear-gradient(145deg, rgba(19, 29, 45, .97), rgba(14, 21, 33, .95));
+      border-radius: 18px;
+      background: linear-gradient(155deg, rgba(16, 25, 42, .96), rgba(10, 16, 28, .97));
       box-shadow: var(--shadow);
     }
     .panel::before {
       position: absolute;
       top: 0;
-      left: 18px;
-      width: 42px;
-      height: 1px;
-      background: linear-gradient(90deg, var(--cyan), transparent);
+      left: 20px;
+      width: 64px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), transparent);
       content: "";
-      opacity: .75;
+      opacity: .85;
     }
-    .panel-pad { padding: 20px; }
+    .panel-pad { padding: 22px; }
     .panel-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .panel-title { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: -.1px; }
-    .panel-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
-    .tiny-label { color: #77869b; font-size: 8px; font-weight: 740; letter-spacing: 1.2px; text-transform: uppercase; }
-    .muted { color: var(--muted); }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 720; letter-spacing: -.2px; }
+    .panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .tiny-label { color: #7a8ba5; font-size: 8px; font-weight: 760; letter-spacing: 1.3px; text-transform: uppercase; }
 
-    .sound-panel { min-height: 284px; }
+    /* Sound Panel & Harmonic Gauge */
+    .sound-panel { min-height: 312px; }
     .sound-panel::after {
       position: absolute;
-      right: -60px;
-      bottom: -100px;
-      width: 260px;
-      height: 260px;
-      border: 1px solid rgba(102, 228, 238, .07);
+      right: -70px;
+      bottom: -95px;
+      width: 280px;
+      height: 280px;
+      border: 1px solid rgba(102, 228, 238, .09);
       border-radius: 50%;
-      box-shadow: 0 0 0 25px rgba(102, 228, 238, .018), 0 0 0 54px rgba(102, 228, 238, .015);
+      box-shadow: 0 0 0 28px rgba(102, 228, 238, .02), 0 0 0 58px rgba(167, 139, 250, .016);
       content: "";
       pointer-events: none;
     }
-    .sound-inner { display: grid; grid-template-columns: minmax(215px, .93fr) minmax(210px, 1fr); align-items: center; gap: 17px; padding: 8px 7px 3px; }
-    .gauge-wrap { display: grid; justify-items: center; padding: 12px 0 4px; }
+    .sound-inner { display: grid; grid-template-columns: minmax(220px, .92fr) minmax(230px, 1.08fr); align-items: center; gap: 22px; padding: 14px 4px 4px; }
+    .gauge-wrap { display: grid; justify-items: center; }
+    .gauge-halo {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(102, 228, 238, .12), transparent 68%);
+    }
     .gauge {
       position: relative;
       display: grid;
-      width: 180px;
-      height: 180px;
+      width: 188px;
+      height: 188px;
       place-items: center;
       border-radius: 50%;
-      background: conic-gradient(from 220deg, var(--cyan) 0deg var(--gauge-angle, 0deg), rgba(102, 228, 238, .1) var(--gauge-angle, 0deg) 280deg, transparent 280deg 360deg);
-      filter: drop-shadow(0 0 18px rgba(102, 228, 238, .1));
-      transform: rotate(0deg);
+      background: conic-gradient(from 220deg, var(--gauge-color, var(--cyan)) 0deg var(--gauge-angle, 0deg), rgba(102, 228, 238, .1) var(--gauge-angle, 0deg) 280deg, transparent 280deg 360deg);
+      filter: drop-shadow(0 0 22px rgba(102, 228, 238, .18));
+      transition: filter .3s ease;
     }
-    .gauge::before { position: absolute; inset: 8px; border: 1px solid rgba(159, 184, 213, .09); border-radius: 50%; background: #111a29; content: ""; }
-    .gauge::after { position: absolute; inset: 17px; border: 1px dashed rgba(159, 184, 213, .1); border-radius: 50%; content: ""; }
-    .gauge-content { position: relative; z-index: 1; display: grid; justify-items: center; }
-    .gauge-reading { color: var(--text); font-size: 45px; font-variant-numeric: tabular-nums; font-weight: 680; letter-spacing: -2.6px; line-height: 1; }
-    .gauge-unit { margin-top: 6px; color: var(--cyan); font-size: 10px; font-weight: 750; letter-spacing: 1.4px; }
-    .gauge-caption { margin-top: 9px; color: #8290a6; font-size: 8px; }
-    .meter-meta { width: 100%; max-width: 250px; margin-top: 11px; }
-    .meter-meta .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px solid rgba(157, 177, 205, .08); font-size: 9px; }
+    .gauge::before { position: absolute; inset: 9px; border: 1px solid rgba(159, 184, 213, .12); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #162238, #0c1322); content: ""; }
+    .gauge::after { position: absolute; inset: 19px; border: 1px dashed rgba(102, 228, 238, .16); border-radius: 50%; content: ""; }
+    .gauge-content { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center; }
+    .gauge-reading { color: var(--text); font-size: 46px; font-variant-numeric: tabular-nums; font-weight: 760; letter-spacing: -2.4px; line-height: 1; }
+    .gauge-unit { margin-top: 6px; color: var(--gauge-color, var(--cyan)); font-size: 9px; font-weight: 780; letter-spacing: 1.5px; }
+    .gauge-caption { margin-top: 8px; color: #8c9db8; font-size: 8px; max-width: 118px; }
+
+    .meter-meta { width: 100%; max-width: 265px; margin-top: 12px; padding: 4px 10px; border: 1px solid rgba(157, 177, 205, .09); border-radius: 12px; background: rgba(7, 11, 20, .48); }
+    .meter-meta .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 2px; border-bottom: 1px solid rgba(157, 177, 205, .08); font-size: 9px; }
     .meter-meta .row:last-child { border-bottom: 0; }
     .meter-meta .row span:first-child { color: #8492a8; }
-    .meter-meta .row strong { color: #dce5f2; font-size: 9px; font-weight: 650; }
-    .sensor-state { display: inline-flex; align-items: center; gap: 6px; color: #d4b674; }
-    .sensor-state::before { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); content: ""; }
-    .sensor-state.live { color: var(--lime); }
-    .sensor-state.live::before { background: var(--lime); box-shadow: 0 0 8px rgba(200, 243, 106, .6); }
-    .sensor-state.stale { color: var(--rose); }
-    .sensor-state.stale::before { background: var(--rose); }
-    .meter-help { max-width: 260px; margin: 13px 0 0; color: #8492a8; font-size: 9px; line-height: 1.65; }
-    .meter-help strong { color: #dce5f2; font-weight: 650; }
-    .level-legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 14px; }
-    .level-chip { padding: 9px 8px; border: 1px solid rgba(157, 177, 205, .1); border-radius: 9px; background: rgba(9, 14, 23, .42); }
-    .level-chip span { display: block; color: #77869b; font-size: 8px; }
-    .level-chip strong { display: block; margin-top: 4px; color: #d9e2ef; font-size: 9px; font-weight: 660; }
-    .level-chip:nth-child(1) { border-top: 2px solid var(--lime); }
-    .level-chip:nth-child(2) { border-top: 2px solid var(--cyan); }
-    .level-chip:nth-child(3) { border-top: 2px solid var(--amber); }
-    .level-chip:nth-child(4) { border-top: 2px solid var(--rose); }
+    .meter-meta .row strong { color: #e2eaf6; font-size: 9px; font-weight: 660; }
 
-    .stat-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 15px; }
-    .stat-card { display: flex; min-height: 134px; flex-direction: column; justify-content: space-between; padding: 18px; }
+    .sensor-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid rgba(255, 203, 113, .22);
+      border-radius: 999px;
+      color: #f3cf86;
+      background: rgba(255, 203, 113, .08);
+      font-size: 9px;
+      font-weight: 680;
+    }
+    .sensor-state::before { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); content: ""; }
+    .sensor-state.live { border-color: rgba(200, 243, 106, .28); color: var(--lime); background: rgba(200, 243, 106, .09); }
+    .sensor-state.live::before { background: var(--lime); box-shadow: 0 0 8px rgba(200, 243, 106, .75); }
+    .sensor-state.stale { border-color: rgba(255, 123, 145, .28); color: var(--rose); background: rgba(255, 123, 145, .09); }
+    .sensor-state.stale::before { background: var(--rose); }
+
+    /* Live Harmonic Visualizer */
+    .spectrum-box {
+      padding: 12px 14px;
+      border: 1px solid rgba(102, 228, 238, .14);
+      border-radius: 13px;
+      background: rgba(6, 11, 20, .62);
+    }
+    .spectrum-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .spectrum-head span { color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; }
+    .spectrum-bars {
+      display: grid;
+      grid-template-columns: repeat(20, 1fr);
+      align-items: end;
+      gap: 4px;
+      height: 44px;
+    }
+    .spec-bar {
+      height: var(--bar-h, 22%);
+      border-radius: 4px 4px 2px 2px;
+      background: linear-gradient(180deg, var(--gauge-color, var(--cyan)), rgba(102, 228, 238, .2));
+      transition: height .38s ease, background .3s ease;
+      animation: wavePulse 2.1s ease-in-out infinite;
+      animation-delay: calc(var(--i, 0) * -0.11s);
+    }
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(1); opacity: .92; }
+      50% { transform: scaleY(.68); opacity: .62; }
+    }
+
+    .meter-help { margin: 12px 0 0; color: #8c9db8; font-size: 9px; line-height: 1.65; }
+    .meter-help strong { color: #e2eaf6; font-weight: 660; }
+    .level-legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .level-chip { padding: 9px 8px; border: 1px solid rgba(157, 177, 205, .12); border-radius: 10px; background: rgba(7, 12, 21, .56); transition: transform .18s ease, background .18s ease; }
+    .level-chip span { display: block; color: #7e8fa9; font-size: 8px; }
+    .level-chip strong { display: block; margin-top: 4px; color: #dce6f5; font-size: 9px; font-weight: 700; }
+    .level-chip[data-tone="low"] { border-top: 2px solid var(--cyan); }
+    .level-chip[data-tone="noticeable"] { border-top: 2px solid var(--noticeable); }
+    .level-chip[data-tone="strong"] { border-top: 2px solid var(--amber); }
+    .level-chip[data-tone="highest"] { border-top: 2px solid var(--rose); }
+    .level-chip[data-tone="low"].active { color: #c9fbff; background: rgba(102, 228, 238, .15); box-shadow: inset 0 0 0 1px rgba(102, 228, 238, .28); transform: translateY(-1px); }
+    .level-chip[data-tone="noticeable"].active { color: #c9ffdc; background: rgba(74, 222, 128, .16); box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .3); transform: translateY(-1px); }
+    .level-chip[data-tone="strong"].active { color: #ffe0b6; background: rgba(255, 180, 90, .15); box-shadow: inset 0 0 0 1px rgba(255, 180, 90, .28); transform: translateY(-1px); }
+    .level-chip[data-tone="highest"].active { color: #ffd1d9; background: rgba(255, 112, 137, .17); box-shadow: inset 0 0 0 1px rgba(255, 112, 137, .3); transform: translateY(-1px); }
+
+    /* Stat Stack */
+    .stat-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 16px; }
+    .stat-card { display: flex; min-height: 148px; flex-direction: column; justify-content: space-between; padding: 20px; }
     .stat-icon {
       display: grid;
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       place-items: center;
-      border: 1px solid rgba(167, 146, 255, .18);
-      border-radius: 9px;
+      border: 1px solid rgba(167, 139, 250, .24);
+      border-radius: 10px;
       color: var(--violet);
-      background: rgba(167, 146, 255, .08);
+      background: rgba(167, 139, 250, .1);
     }
-    .stat-icon svg { width: 15px; height: 15px; }
-    .stat-card:nth-child(2) .stat-icon { border-color: rgba(200, 243, 106, .17); color: var(--lime); background: rgba(200, 243, 106, .06); }
-    .stat-value { margin-top: 12px; font-size: 25px; font-weight: 680; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
-    .stat-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; color: #8090a6; font-size: 9px; }
-    .stat-foot b { color: #b7c5d8; font-weight: 630; }
+    .stat-icon svg { width: 16px; height: 16px; }
+    .stat-card:nth-child(2) .stat-icon { border-color: rgba(200, 243, 106, .24); color: var(--lime); background: rgba(200, 243, 106, .09); }
+    .stat-value { margin-top: 10px; font-size: 28px; font-weight: 740; letter-spacing: -.9px; font-variant-numeric: tabular-nums; }
+    .stat-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(157, 177, 205, .08); color: #8090a6; font-size: 9px; }
+    .stat-foot b { color: #c7d5e8; font-weight: 650; }
 
-    .section-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: 15px; margin-top: 15px; }
-    .location-panel { min-height: 302px; }
-    .location-tabs { display: flex; width: max-content; gap: 4px; margin-top: 12px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: rgba(5, 9, 16, .34); }
-    .location-tab { padding: 6px 9px; border: 0; border-radius: 6px; color: #8492a8; background: transparent; cursor: pointer; font-size: 8px; font-weight: 700; }
-    .location-tab.active { color: #e7f8fb; background: rgba(102, 228, 238, .13); }
-    .manual-location-form { display: grid; gap: 9px; margin-top: 10px; padding: 11px; border: 1px solid rgba(157, 177, 205, .12); border-radius: 10px; background: rgba(8, 13, 21, .3); }
+    /* Main Lower Grid: Location + Adaptive Mitigation */
+    .section-grid { display: grid; grid-template-columns: minmax(0, .96fr) minmax(320px, 1.04fr); gap: 16px; margin-top: 16px; }
+    .location-panel, .mitigation-panel { min-height: 360px; }
+
+    .location-tabs { display: flex; width: max-content; max-width: 100%; flex-wrap: wrap; gap: 4px; margin-top: 12px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: rgba(5, 9, 16, .45); }
+    .location-tab { padding: 6px 10px; border: 0; border-radius: 7px; color: #8492a8; background: transparent; cursor: pointer; font-size: 9px; font-weight: 700; transition: color .15s ease, background .15s ease; }
+    .location-tab.active { color: #05161c; background: var(--cyan); }
+    .manual-location-form { display: grid; gap: 9px; margin-top: 10px; padding: 12px; border: 1px solid rgba(157, 177, 205, .14); border-radius: 11px; background: rgba(7, 12, 21, .52); }
     .manual-location-form[hidden] { display: none; }
-    .manual-location-form label { display: grid; gap: 5px; color: #8492a8; font-size: 8px; font-weight: 700; }
-    .manual-location-form input { width: 100%; min-width: 0; height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: #0b111c; font: inherit; font-size: 10px; }
+    .manual-location-form label { display: grid; gap: 5px; color: #8c9db8; font-size: 8px; font-weight: 700; }
+    .manual-location-form input { width: 100%; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: #09101d; font-size: 10px; }
     .manual-coordinate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .manual-location-actions { display: flex; gap: 8px; }
     .manual-location-actions .mini-button { justify-content: center; flex: 1; }
-    .manual-location-help { margin: 0; color: #738198; font-size: 8px; line-height: 1.5; }
-    .map-frame { position: relative; height: 230px; margin-top: 14px; overflow: hidden; border: 1px solid rgba(157, 177, 205, .12); border-radius: 12px; background: #111b29; }
+    .manual-location-help { margin: 0; color: #75849c; font-size: 8px; line-height: 1.5; }
+    .map-frame { position: relative; z-index: 1; isolation: isolate; height: 245px; margin-top: 14px; overflow: hidden; border: 1px solid rgba(102, 228, 238, .15); border-radius: 13px; background: #0d1524; }
     .map-frame iframe { width: 100%; height: 100%; border: 0; }
     .location-details { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-    .location-source { display: flex; min-width: 0; align-items: center; gap: 9px; }
-    .location-marker { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border: 1px solid rgba(102, 228, 238, .17); border-radius: 8px; color: var(--cyan); background: rgba(102, 228, 238, .07); }
-    .location-marker svg { width: 14px; height: 14px; }
-    .location-label { overflow: hidden; color: #dce5f2; font-size: 9px; font-weight: 660; text-overflow: ellipsis; white-space: nowrap; }
-    .location-coords { margin-top: 4px; color: #c9ffdc; font-size: 11px; font-weight: 680; font-variant-numeric: tabular-nums; }
+    .location-source { display: flex; min-width: 0; align-items: center; gap: 10px; }
+    .location-marker { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid rgba(102, 228, 238, .22); border-radius: 9px; color: var(--cyan); background: rgba(102, 228, 238, .09); }
+    .location-marker svg { width: 15px; height: 15px; }
+    .location-label { overflow: hidden; color: #e2eaf6; font-size: 10px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
+    .location-coords { margin-top: 3px; color: #c9ffdc; font-size: 11px; font-weight: 680; font-variant-numeric: tabular-nums; }
     .location-actions { display: flex; flex: 0 0 auto; gap: 6px; }
-    .mini-button { display: inline-flex; min-height: 29px; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; color: #b2c0d2; background: rgba(9, 14, 23, .42); cursor: pointer; font-size: 8px; font-weight: 650; }
-    .mini-button:hover { border-color: rgba(102, 228, 238, .35); }
+    .mini-button { display: inline-flex; min-height: 30px; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: #bfd0e6; background: rgba(9, 14, 24, .58); cursor: pointer; font-size: 9px; font-weight: 660; transition: border-color .16s ease, background .16s ease; }
+    .mini-button:hover { border-color: rgba(102, 228, 238, .38); background: rgba(102, 228, 238, .09); }
     .mini-button svg { width: 12px; height: 12px; }
-    .location-footnote { margin: 11px 0 0; color: #738198; font-size: 8px; line-height: 1.55; }
+    .location-footnote { margin: 10px 0 0; color: #7888a0; font-size: 8px; line-height: 1.55; }
 
-    .mitigation-panel { min-height: 302px; }
-    .mitigation-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid rgba(200, 243, 106, .15); border-radius: 999px; color: #c3e792; background: rgba(200, 243, 106, .06); font-size: 8px; font-weight: 670; }
-    .mitigation-status::before { width: 5px; height: 5px; border-radius: 50%; background: var(--lime); content: ""; }
-    .mitigation-intro { margin: 15px 0 12px; color: #9aa8bd; font-size: 9px; line-height: 1.6; }
+    /* Environment-Adaptive Mitigation Engine */
+    .mitigation-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid rgba(200, 243, 106, .22); border-radius: 999px; color: #cef09d; background: rgba(200, 243, 106, .08); font-size: 9px; font-weight: 680; white-space: nowrap; }
+    .mitigation-status::before { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); content: ""; }
+    .mitigation-status.elevated { border-color: rgba(255, 203, 113, .28); color: #ffe0a3; background: rgba(255, 203, 113, .09); }
+    .mitigation-status.elevated::before { background: var(--amber); }
+    .mitigation-status.high { border-color: rgba(255, 123, 145, .3); color: #ffc5cf; background: rgba(255, 123, 145, .1); }
+    .mitigation-status.high::before { background: var(--rose); }
+
+    .env-picker-wrap { margin-top: 14px; }
+    .env-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .env-active-badge { color: var(--cyan); font-size: 9px; font-weight: 700; }
+    .env-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .env-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid rgba(157, 177, 205, .13);
+      border-radius: 11px;
+      background: rgba(7, 12, 22, .56);
+      color: #a9b9d0;
+      cursor: pointer;
+      text-align: left;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease, color .16s ease;
+    }
+    .env-pill:hover { border-color: rgba(102, 228, 238, .35); color: var(--text); transform: translateY(-1px); }
+    .env-pill.active {
+      border-color: rgba(102, 228, 238, .48);
+      color: #ecfcff;
+      background: linear-gradient(135deg, rgba(102, 228, 238, .18), rgba(45, 212, 191, .08));
+      box-shadow: 0 0 20px rgba(102, 228, 238, .1);
+    }
+    .env-pill-icon {
+      display: grid;
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      place-items: center;
+      border-radius: 7px;
+      background: rgba(102, 228, 238, .1);
+      color: var(--cyan);
+    }
+    .env-pill.active .env-pill-icon { background: var(--cyan); color: #05161c; }
+    .env-pill-icon svg { width: 13px; height: 13px; }
+    .env-pill-copy { min-width: 0; }
+    .env-pill-title { display: block; font-size: 10px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .env-pill-sub { display: block; margin-top: 2px; color: #798aa4; font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .env-pill.active .env-pill-sub { color: #b2e8ee; }
+
+    .env-focus-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(102, 228, 238, .18);
+      border-radius: 11px;
+      background: rgba(102, 228, 238, .05);
+      font-size: 9px;
+      color: #c8e9ee;
+    }
+    .env-focus-banner strong { color: var(--cyan); font-weight: 720; }
+
+    .mitigation-intro { margin: 12px 0 11px; color: #9fb0c8; font-size: 10px; line-height: 1.6; }
     .action-list { display: grid; gap: 8px; }
-    .action-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid rgba(157, 177, 205, .09); border-radius: 10px; background: rgba(8, 13, 21, .3); }
-    .action-number { display: grid; width: 21px; height: 21px; flex: 0 0 21px; place-items: center; border-radius: 7px; color: var(--cyan); background: rgba(102, 228, 238, .09); font-size: 8px; font-weight: 760; }
-    .action-item strong { display: block; color: #dce5f2; font-size: 9px; font-weight: 670; }
-    .action-item p { margin: 4px 0 0; color: #8492a8; font-size: 8px; line-height: 1.5; }
-    .safety-guidance { margin-top: 12px; padding: 11px 12px; border: 1px solid rgba(255, 203, 113, .16); border-radius: 10px; background: rgba(255, 203, 113, .045); }
-    .safety-guidance strong { display: block; margin-bottom: 5px; color: #f2d69d; font-size: 9px; }
-    .safety-guidance p { margin: 0; color: #9d9b91; font-size: 8px; line-height: 1.55; }
-    .source-disclaimer { margin: 12px 0 0; color: #78869b; font-size: 8px; line-height: 1.5; }
+    .action-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 12px;
+      border: 1px solid rgba(157, 177, 205, .1);
+      border-radius: 12px;
+      background: rgba(7, 12, 21, .48);
+      transition: border-color .16s ease, background .16s ease;
+    }
+    .action-item:hover { border-color: rgba(102, 228, 238, .22); background: rgba(12, 20, 34, .65); }
+    .action-number { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; border-radius: 8px; color: var(--cyan); background: rgba(102, 228, 238, .12); font-size: 9px; font-weight: 780; }
+    .action-item strong { display: block; color: #e4edf9; font-size: 10px; font-weight: 690; }
+    .action-item p { margin: 4px 0 0; color: #8c9db8; font-size: 9px; line-height: 1.52; }
+    .safety-guidance { margin-top: 12px; padding: 11px 13px; border: 1px solid rgba(255, 203, 113, .18); border-radius: 11px; background: rgba(255, 203, 113, .048); }
+    .safety-guidance strong { display: block; margin-bottom: 4px; color: #f4d89e; font-size: 9px; }
+    .safety-guidance p { margin: 0; color: #a8a395; font-size: 8px; line-height: 1.55; }
+    .source-disclaimer { margin: 10px 0 0; color: #7888a0; font-size: 8px; line-height: 1.5; }
 
-    .history-panel { margin-top: 15px; }
+    /* History Panel */
+    .history-panel { margin-top: 16px; }
     .history-toolbar { display: flex; align-items: center; gap: 8px; }
-    .trend-panel { margin-top: 14px; padding: 14px; border: 1px solid rgba(157, 177, 205, .09); border-radius: 11px; background: rgba(8, 13, 21, .24); }
-    .trend-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-    .trend-heading strong { color: #dce5f2; font-size: 9px; }
-    .trend-heading span { color: #8492a8; font-size: 8px; }
-    .trend-range { min-height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; color: #b2c0d2; background: #0b111c; font: inherit; font-size: 8px; }
+    .trend-panel { margin-top: 14px; padding: 15px; border: 1px solid rgba(157, 177, 205, .1); border-radius: 13px; background: rgba(7, 11, 20, .44); }
+    .trend-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .trend-heading strong { color: #e2eaf6; font-size: 10px; }
+    .trend-range { height: 30px; line-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: #c7d5e8; background: #0a111f; font-size: 9px; cursor: pointer; }
     .trend-chart { display: block; width: 100%; height: auto; overflow: visible; }
-    .trend-empty { padding: 22px 10px; color: #8492a8; font-size: 9px; text-align: center; }
-    .level-chip:nth-child(2) { border-top-color: var(--noticeable); }
-    .level-chip[data-tone="low"] { border-color: rgba(102, 228, 238, .16); }
-    .level-chip[data-tone="noticeable"] { border-color: rgba(74, 222, 128, .2); }
-    .level-chip[data-tone="strong"] { border-color: rgba(255, 180, 90, .18); }
-    .level-chip[data-tone="highest"] { border-color: rgba(255, 112, 137, .2); }
-    .level-chip[data-tone="low"].active { color: #c9fbff; background: rgba(102, 228, 238, .13); box-shadow: inset 0 0 0 1px rgba(102, 228, 238, .22); }
-    .level-chip[data-tone="noticeable"].active { color: #c9ffdc; background: rgba(74, 222, 128, .15); box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .25); }
-    .level-chip[data-tone="strong"].active { color: #ffe0b6; background: rgba(255, 180, 90, .14); box-shadow: inset 0 0 0 1px rgba(255, 180, 90, .22); }
-    .level-chip[data-tone="highest"].active { color: #ffd1d9; background: rgba(255, 112, 137, .15); box-shadow: inset 0 0 0 1px rgba(255, 112, 137, .25); }
+    .trend-empty { padding: 24px 10px; color: #8c9db8; font-size: 10px; text-align: center; }
+
     .history-list { display: grid; gap: 7px; margin-top: 16px; }
-    .history-row { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(95px, 1.1fr) minmax(80px, .8fr) minmax(60px, .6fr); align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid rgba(157, 177, 205, .08); border-radius: 9px; background: rgba(8, 13, 21, .24); }
-    .history-row.header { padding: 0 12px 4px; border: 0; background: transparent; color: #718097; font-size: 8px; font-weight: 720; letter-spacing: .8px; text-transform: uppercase; }
-    .history-reading { color: var(--text); font-size: 12px; font-weight: 720; font-variant-numeric: tabular-nums; }
+    .history-row { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(105px, 1.1fr) minmax(90px, .85fr) minmax(80px, .75fr); align-items: center; gap: 12px; padding: 11px 13px; border: 1px solid rgba(157, 177, 205, .09); border-radius: 10px; background: rgba(7, 11, 20, .38); }
+    .history-row.header { padding: 0 13px 4px; border: 0; background: transparent; color: #73849d; font-size: 8px; font-weight: 740; letter-spacing: .85px; text-transform: uppercase; }
+    .history-reading { color: var(--text); font-size: 13px; font-weight: 740; font-variant-numeric: tabular-nums; }
     .history-reading span { color: var(--cyan); font-size: 8px; font-weight: 700; }
-    .history-cell { overflow: hidden; color: #a0aec0; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
-    .source-tag { display: inline-flex; align-items: center; gap: 5px; color: #a0aec0; font-size: 8px; }
-    .source-tag::before { width: 5px; height: 5px; border-radius: 50%; background: var(--violet); content: ""; }
+    .history-cell { overflow: hidden; color: #a7b6cb; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .source-tag { display: inline-flex; align-items: center; gap: 6px; color: #a7b6cb; font-size: 9px; }
+    .source-tag::before { width: 6px; height: 6px; border-radius: 50%; background: var(--violet); content: ""; }
     .source-tag.device::before { background: var(--lime); }
     .source-tag.rise::before { background: #ffb45a; }
     .source-tag.high::before { background: #ff7089; }
-    .history-cell a { color: var(--cyan); text-decoration: none; }
+    .history-cell a { color: var(--cyan); }
     .history-cell a:hover { text-decoration: underline; }
-    .empty-history { padding: 22px 10px; border: 1px dashed rgba(157, 177, 205, .14); border-radius: 10px; color: #8492a8; font-size: 9px; line-height: 1.6; text-align: center; }
-    .empty-history strong { display: block; margin-bottom: 4px; color: #dce5f2; font-size: 10px; }
-    .history-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 13px; color: #718097; font-size: 8px; }
-    .history-foot button { border: 0; color: #91a1b7; background: transparent; cursor: pointer; font-size: 8px; }
+    .empty-history { padding: 24px 12px; border: 1px dashed rgba(157, 177, 205, .16); border-radius: 12px; color: #8c9db8; font-size: 9px; line-height: 1.6; text-align: center; }
+    .empty-history strong { display: block; margin-bottom: 4px; color: #e2eaf6; font-size: 11px; }
+    .history-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 13px; color: #74849d; font-size: 9px; }
+    .history-foot button { border: 0; color: #98a9c1; background: transparent; cursor: pointer; font-size: 9px; }
     .history-foot button:hover { color: var(--rose); }
 
-    .footer-note { margin: 17px 2px 0; color: #66748a; font-size: 8px; line-height: 1.6; }
-    .footer-note strong { color: #97a5b8; font-weight: 650; }
-    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; max-width: min(360px, calc(100vw - 32px)); padding: 12px 15px; border: 1px solid rgba(102, 228, 238, .22); border-radius: 11px; color: #e9f9fa; background: #172436; box-shadow: var(--shadow); font-size: 10px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
+    /* System Pipeline Strip */
+    .pipeline-panel { margin-top: 16px; }
+    .pipeline-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .pipe-node {
+      position: relative;
+      padding: 13px;
+      border: 1px solid rgba(157, 177, 205, .11);
+      border-radius: 12px;
+      background: rgba(7, 11, 20, .46);
+    }
+    .pipe-step { color: var(--cyan); font-size: 8px; font-weight: 780; letter-spacing: 1px; text-transform: uppercase; }
+    .pipe-title { margin-top: 4px; color: #e6eef9; font-size: 11px; font-weight: 700; }
+    .pipe-detail { margin-top: 4px; color: #8698b2; font-size: 9px; line-height: 1.5; }
+    .pipe-detail code { color: #b7eef5; font-size: 8.5px; }
+
+    .footer-note { margin: 18px 2px 0; color: #6e7e96; font-size: 9px; line-height: 1.6; }
+    .footer-note strong { color: #9fb0c8; font-weight: 660; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; max-width: min(360px, calc(100vw - 32px)); padding: 12px 15px; border: 1px solid rgba(102, 228, 238, .28); border-radius: 12px; color: #e9f9fa; background: #142238; box-shadow: var(--shadow); font-size: 10px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
     .toast.show { opacity: 1; transform: translateY(0); }
 
-    dialog { width: min(420px, calc(100vw - 30px)); padding: 0; border: 1px solid rgba(157, 177, 205, .2); border-radius: 16px; color: var(--text); background: #111a29; box-shadow: 0 30px 100px rgba(0, 0, 0, .6); }
-    dialog::backdrop { background: rgba(3, 6, 12, .74); backdrop-filter: blur(5px); }
-    .dialog-body { padding: 21px; }
-    .dialog-body h2 { margin: 0; font-size: 17px; letter-spacing: -.4px; }
-    .dialog-body > p { margin: 8px 0 17px; color: var(--muted); font-size: 9px; line-height: 1.6; }
-    .field { display: grid; gap: 7px; margin-top: 13px; }
-    .field label { color: #aab8ca; font-size: 9px; font-weight: 680; }
-    .field input { width: 100%; min-height: 39px; padding: 0 11px; border: 1px solid rgba(157, 177, 205, .17); border-radius: 9px; color: var(--text); background: #0b111c; font-size: 11px; }
-    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-
-    @media (max-width: 1060px) {
-      .sidebar { width: 205px; flex-basis: 205px; }
-      .main-area { width: calc(100% - 205px); }
-      .dashboard-grid { grid-template-columns: minmax(0, 1.2fr) minmax(235px, .8fr); }
+    @media (max-width: 1140px) {
+      .sidebar { width: 220px; flex-basis: 220px; }
+      .main-area { width: calc(100% - 220px); }
+      .dashboard-grid { grid-template-columns: minmax(0, 1.25fr) minmax(240px, .85fr); }
       .sound-inner { grid-template-columns: 1fr; }
-      .gauge-wrap { grid-template-columns: 160px 1fr; align-items: center; gap: 12px; }
-      .gauge { width: 150px; height: 150px; }
-      .gauge-reading { font-size: 38px; }
-      .meter-meta { margin-top: 0; }
-      .meter-help { grid-column: 1 / -1; max-width: none; margin-top: 5px; }
+      .env-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pipeline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 800px) {
+    @media (max-width: 840px) {
       .sidebar { position: static; width: 68px; height: auto; min-height: 100vh; flex-basis: 68px; align-items: center; padding: 20px 8px; }
       .brand { padding: 0; }
-      .brand-copy, .nav-label, .nav-link span, .sidebar-foot { display: none; }
-      .nav-list { margin-top: 35px; }
+      .brand-copy, .nav-label, .nav-link span, .sidebar-scene-box, .sidebar-foot { display: none; }
+      .nav-list { margin-top: 32px; }
       .nav-link { width: 44px; height: 44px; justify-content: center; padding: 0; }
       .main-area { width: calc(100% - 68px); }
       .dashboard-grid, .section-grid { grid-template-columns: 1fr; }
       .stat-stack { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
-      .stat-card { min-height: 125px; }
-      .sound-inner { grid-template-columns: minmax(190px, .85fr) minmax(190px, 1fr); }
-      .gauge-wrap { display: grid; grid-template-columns: 1fr; }
-      .gauge { width: 165px; height: 165px; }
-      .meter-meta { width: 100%; max-width: 235px; margin-top: 10px; }
-      .meter-help { grid-column: auto; margin-top: 9px; }
+      .stat-card { min-height: 126px; }
+      .top-label-badge { display: none; }
     }
-    @media (max-width: 560px) {
+    @media (max-width: 580px) {
       .sidebar { width: 56px; flex-basis: 56px; padding-right: 5px; padding-left: 5px; }
       .brand-mark { width: 36px; height: 36px; flex-basis: 36px; }
       .nav-link { width: 40px; height: 40px; }
       .main-area { width: calc(100% - 56px); }
-      .topbar { min-height: 62px; padding: 0 14px; }
-      .top-label { display: none; }
+      .topbar { min-height: 60px; padding: 0 12px; gap: 6px; }
+      .top-label, .scene-pill { display: none; }
       .connection-pill, .time-pill { min-height: 29px; padding: 0 9px; font-size: 8px; }
-      main { padding: 25px 13px 30px; }
-      .page-heading { align-items: flex-start; flex-direction: column; }
+      main { padding: 18px 12px 32px; }
+      .page-heading { align-items: flex-start; flex-direction: column; padding: 16px; }
       .heading-actions { width: 100%; align-items: flex-start; }
       .heading-actions .button { width: 100%; }
       .panel-pad { padding: 15px; }
-      .sound-inner { grid-template-columns: 1fr; }
-      .gauge-wrap { grid-template-columns: 1fr; }
-      .stat-stack { gap: 9px; }
-      .stat-card { min-height: 113px; padding: 13px; }
-      .stat-value { font-size: 21px; }
-      .level-legend { grid-template-columns: repeat(2, 1fr); }
+      .stat-stack { grid-template-columns: 1fr; gap: 10px; }
+      .level-legend, .env-grid, .pipeline-grid { grid-template-columns: 1fr 1fr; }
       .location-details { align-items: flex-start; flex-direction: column; }
       .location-actions { width: 100%; }
       .location-actions .mini-button { flex: 1; justify-content: center; }
-      .history-toolbar .button { padding: 0 9px; font-size: 8px; }
       .history-row { grid-template-columns: 1fr 1fr; gap: 8px; }
       .history-row.header { display: none; }
       .history-cell::before { display: block; margin-bottom: 3px; color: #718097; font-size: 7px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
@@ -435,22 +679,22 @@
       .history-reading::before { display: block; margin-bottom: 3px; color: #718097; content: "Level"; font-size: 7px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="#overview" aria-label="Noise X home">
+      <a class="brand" href="#overview" aria-label="Hear X home">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12h2l2.2-6 4.1 12 3.2-9 2.1 6H21"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h2.2l2.1-6 3.7 12 3.2-9 2.3 6 1.8-3H22"/>
           </svg>
         </span>
         <span class="brand-copy">
-          <span class="brand-name">Noise <span>X</span></span>
-          <span class="brand-tagline">MEASURE · MAP · MITIGATE</span>
+          <span class="brand-name">Hear <span>X</span></span>
+          <span class="brand-tagline">Hear the city · See the noise</span>
         </span>
       </a>
 
@@ -462,7 +706,7 @@
         </a>
         <a class="nav-link" href="#locations">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          <span>Locations</span>
+          <span>Noise Map</span>
         </a>
         <a class="nav-link" href="#mitigation">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -470,22 +714,36 @@
         </a>
         <a class="nav-link" href="#history">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-          <span>Reading history</span>
+          <span>History</span>
+        </a>
+        <a class="nav-link" href="#architecture">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+          <span>Hardware</span>
         </a>
       </nav>
+
+      <div class="sidebar-scene-box" aria-live="polite">
+        <div class="sidebar-scene-kicker">Active Environment</div>
+        <div id="sidebar-scene-name" class="sidebar-scene-name">Road Traffic</div>
+        <div id="sidebar-scene-sub" class="sidebar-scene-sub">Tailoring mitigation for outdoor street &amp; vehicle corridors.</div>
+      </div>
 
       <div class="sidebar-foot">
         <div class="calibration-note">
           <strong>Relative loudness only</strong>
-          <p>This 0–100 index tracks changes in the analog microphone signal. It is not calibrated dB(A) or a safety measurement.</p>
+          <p>This 0–100 index tracks relative analog mic changes. It is not calibrated dB(A) or a legal compliance meter.</p>
         </div>
-        <div class="side-footline"><span class="pulse-dot"></span><span>ESP32 log · saved locally</span></div>
+        <div class="side-footline"><span class="pulse-dot"></span><span>ESP32 telemetry · local log</span></div>
       </div>
     </aside>
 
     <div class="main-area">
       <header class="topbar">
-        <span class="top-label">Acoustic intelligence platform</span>
+        <span class="top-label">Hear X Acoustic Intelligence <span class="top-label-badge">ESP32 + GPS</span></span>
+        <a id="top-scene-pill" class="scene-pill" href="#mitigation" title="Jump to environment mitigation settings">
+          <span>Scene:</span>
+          <strong id="top-scene-name">Road Traffic</strong>
+        </a>
         <span id="connection-pill" class="connection-pill"><span class="status-dot"></span><span id="connection-text">ESP32 not connected</span></span>
         <time id="clock" class="time-pill">--:--</time>
       </header>
@@ -493,13 +751,13 @@
       <main id="overview">
         <section class="page-heading">
           <div>
-            <div class="eyebrow">Noise X / Live environment</div>
-            <h1>Sound, seen clearly.</h1>
-            <p class="heading-copy">Track relative loudness changes from the ESP32 analog microphone and compare readings from a consistent position.</p>
+            <div class="eyebrow">Hear X · Smart Acoustic Monitoring</div>
+            <h1>Hear the city. <span class="hero-accent">See the noise.</span></h1>
+            <p class="heading-copy">Live relative loudness telemetry from your ESP32 sound sensor, NEO-6M GPS mapping, and dynamic mitigation tailored to where the node is installed.</p>
           </div>
           <div class="heading-actions">
-            <button id="locate-browser" class="button subtle" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/></svg>
+            <button id="locate-browser" class="button primary" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/></svg>
               Use browser GPS
             </button>
             <div class="gps-coordinate-readout" role="status" aria-live="polite">
@@ -514,39 +772,45 @@
             <div class="panel-pad">
               <div class="panel-title-row">
                 <div>
-                  <h2 class="panel-title">ESP32 relative loudness</h2>
-                  <p class="panel-subtitle">Analog microphone RMS signal · relative 0–100 index, not dB(A)</p>
+                  <h2 class="panel-title">Live acoustic field</h2>
+                  <p class="panel-subtitle">ESP32 analog microphone RMS signal · relative 0–100 index, not calibrated dB(A)</p>
                 </div>
                 <span id="sensor-state" class="sensor-state">Waiting for ESP32</span>
               </div>
               <div class="sound-inner">
                 <div class="gauge-wrap">
-                  <div id="gauge" class="gauge" role="img" aria-label="No relative loudness reading available">
-                    <div class="gauge-content">
-                      <span id="gauge-reading" class="gauge-reading">--</span>
-                      <span class="gauge-unit">LOUDNESS</span>
-                      <span id="gauge-caption" class="gauge-caption">Waiting for ESP32</span>
+                  <div class="gauge-halo">
+                    <div id="gauge" class="gauge" role="img" aria-label="No relative loudness reading available">
+                      <div class="gauge-content">
+                        <span id="gauge-reading" class="gauge-reading">--</span>
+                        <span class="gauge-unit">RELATIVE INDEX</span>
+                        <span id="gauge-caption" class="gauge-caption">Waiting for ESP32</span>
+                      </div>
                     </div>
                   </div>
                   <div class="meter-meta">
-                    <div class="row"><span>Device</span><strong id="device-name">ESP32 sound monitor</strong></div>
+                    <div class="row"><span>Node ID</span><strong id="device-name">ESP32 sound monitor</strong></div>
                     <div class="row"><span>Last signal</span><strong id="last-signal">Waiting for sensor</strong></div>
                     <div class="row"><span>Log status</span><strong id="log-status">Fresh start</strong></div>
                   </div>
-                  <p id="measurement-note" class="meter-help"><strong>Waiting for ESP32 data.</strong> Relative RMS microphone readings will appear here; they are not calibrated sound-pressure levels.</p>
                 </div>
                 <div>
-                  <div class="tiny-label">Sound context</div>
+                  <div class="spectrum-box" aria-hidden="true">
+                    <div class="spectrum-head">
+                      <span>Acoustic pulse visualizer</span>
+                      <span id="spectrum-label">Standby</span>
+                    </div>
+                    <div id="spectrum-bars" class="spectrum-bars"></div>
+                  </div>
+                  <div style="height:12px"></div>
+                  <div class="tiny-label">Sound intensity bands</div>
                   <div class="level-legend" aria-label="Relative loudness index">
                     <div class="level-chip" data-tone="low"><span>Low</span><strong>0–25</strong></div>
                     <div class="level-chip" data-tone="noticeable"><span>Noticeable</span><strong>25–50</strong></div>
                     <div class="level-chip" data-tone="strong"><span>Strong</span><strong>50–75</strong></div>
-                    <div class="level-chip" data-tone="highest"><span>Highest</span><strong>75–100</strong></div>
+                    <div class="level-chip" data-tone="highest"><span>Peak</span><strong>75–100</strong></div>
                   </div>
-                  <div style="height:14px"></div>
-                  <div class="tiny-label">ESP32 data path</div>
-                  <p class="meter-help" style="margin-top:8px">The ESP32 posts readings to the PC server. Open the dashboard at <code>http://&lt;PC-IP&gt;:8080/</code>.</p>
-                  <p class="meter-help" style="margin-top:8px">Connect the analog mic <strong>OUT → GPIO 34</strong>, <strong>GND → GND</strong>, and <strong>VCC → 3.3V</strong>. Keep OUT at or below 3.3V. The index is relative—not dB(A).</p>
+                  <p id="measurement-note" class="meter-help"><strong>Waiting for ESP32 data.</strong> Relative RMS microphone readings will appear here; they are not calibrated sound-pressure levels.</p>
                 </div>
               </div>
             </div>
@@ -563,7 +827,10 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l3-8 5 16 3-8h4"/></svg>
                 </span>
               </div>
-              <div class="stat-foot"><span>New readings only</span><b id="today-summary">No data yet</b></div>
+              <div class="stat-foot">
+                <span id="today-avg">Session avg: --</span>
+                <b id="today-summary">No data yet</b>
+              </div>
             </article>
             <article class="panel stat-card">
               <div class="panel-title-row">
@@ -575,7 +842,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>
                 </span>
               </div>
-              <div class="stat-foot"><span>From saved measurements</span><b id="peak-time">No readings</b></div>
+              <div class="stat-foot"><span>Highest logged today</span><b id="peak-time">No readings</b></div>
             </article>
           </div>
         </section>
@@ -585,19 +852,19 @@
             <div class="panel-pad">
               <div class="panel-title-row">
                 <div>
-                  <h2 class="panel-title">Location intelligence</h2>
-                  <p class="panel-subtitle">Choose ESP32 GPS, browser GPS, or a manual map pin</p>
+                  <h2 class="panel-title">Noise map &amp; location intelligence</h2>
+                  <p class="panel-subtitle">Plot verified NEO-6M GPS fixes, browser GPS, or a pinned site location</p>
                 </div>
               </div>
 
               <div class="location-tabs" role="group" aria-label="Location source">
                 <button id="device-location-mode" class="location-tab active" type="button" aria-pressed="true">ESP32 GPS</button>
                 <button id="browser-location-mode" class="location-tab" type="button" aria-pressed="false">Browser GPS</button>
-                <button id="manual-location-mode" class="location-tab" type="button" aria-pressed="false">Manual location</button>
+                <button id="manual-location-mode" class="location-tab" type="button" aria-pressed="false">Manual pin</button>
               </div>
               <form id="manual-location-form" class="manual-location-form" hidden>
                 <label for="manual-place-name">Place name (optional)
-                  <input id="manual-place-name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Home or worksite">
+                  <input id="manual-place-name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Main Gate Traffic or Campus Café">
                 </label>
                 <div class="manual-coordinate-grid">
                   <label for="manual-latitude">Latitude
@@ -611,7 +878,7 @@
                   <button class="mini-button" type="submit">Pin manual location</button>
                   <button id="clear-manual-location" class="mini-button" type="button">Clear manual pin</button>
                 </div>
-                <p class="manual-location-help">Coordinates set the map pin and tag new readings. The place name is saved as a label in this browser.</p>
+                <p class="manual-location-help">Coordinates set the map pin and tag new readings. The place name is saved in this browser.</p>
               </form>
 
               <div class="map-frame">
@@ -624,7 +891,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
                   </span>
                   <div style="min-width:0">
-                    <div id="location-label" class="location-label">Browser GPS · not located</div>
+                    <div id="location-label" class="location-label">ESP32 GPS · waiting for fix</div>
                     <div id="location-coords" class="location-coords">Coordinates will appear here</div>
                   </div>
                 </div>
@@ -640,22 +907,57 @@
             <div class="panel-pad">
               <div class="panel-title-row">
                 <div>
-                  <h2 class="panel-title">Mitigation guide</h2>
-                  <p class="panel-subtitle">Practical checks based on relative microphone readings</p>
+                  <h2 class="panel-title">Adaptive mitigation studio</h2>
+                  <p class="panel-subtitle">Select where your Hear X node is installed for tailored acoustic actions</p>
                 </div>
                 <span id="mitigation-status" class="mitigation-status">Ready when measured</span>
               </div>
+
+              <div class="env-picker-wrap">
+                <div class="env-picker-head">
+                  <span class="tiny-label">Installation environment</span>
+                  <span id="env-active-badge" class="env-active-badge">Active: Road Traffic</span>
+                </div>
+                <div id="env-selector" class="env-grid" role="group" aria-label="Installation environment">
+                  <button class="env-pill active" type="button" data-env="traffic" aria-pressed="true">
+                    <span class="env-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5Z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></span>
+                    <span class="env-pill-copy"><span class="env-pill-title">Road Traffic</span><span class="env-pill-sub">Streets &amp; junctions</span></span>
+                  </button>
+                  <button class="env-pill" type="button" data-env="cafe" aria-pressed="false">
+                    <span class="env-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg></span>
+                    <span class="env-pill-copy"><span class="env-pill-title">Café &amp; Dining</span><span class="env-pill-sub">Indoor hospitality</span></span>
+                  </button>
+                  <button class="env-pill" type="button" data-env="construction" aria-pressed="false">
+                    <span class="env-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M10 18V5l8 5v8"/><path d="M6 18v-5l4-3"/></svg></span>
+                    <span class="env-pill-copy"><span class="env-pill-title">Construction</span><span class="env-pill-sub">Worksites &amp; drilling</span></span>
+                  </button>
+                  <button class="env-pill" type="button" data-env="industrial" aria-pressed="false">
+                    <span class="env-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l6 4V9l6 4V4h6v17Z"/></svg></span>
+                    <span class="env-pill-copy"><span class="env-pill-title">Industrial</span><span class="env-pill-sub">Machines &amp; plants</span></span>
+                  </button>
+                  <button class="env-pill" type="button" data-env="campus" aria-pressed="false">
+                    <span class="env-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
+                    <span class="env-pill-copy"><span class="env-pill-title">Campus &amp; Study</span><span class="env-pill-sub">Labs &amp; libraries</span></span>
+                  </button>
+                  <button class="env-pill" type="button" data-env="event" aria-pressed="false">
+                    <span class="env-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></span>
+                    <span class="env-pill-copy"><span class="env-pill-title">Events &amp; Public</span><span class="env-pill-sub">Speakers &amp; venues</span></span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="env-focus-banner" class="env-focus-banner">
+                <span><strong>Focus:</strong> <span id="env-focus-note">Roadside horn control, traffic pacing, and green sound buffers.</span></span>
+              </div>
+
               <p id="mitigation-intro" class="mitigation-intro">Connect an analog-output microphone to compare relative loudness changes. This index is not calibrated dB(A).</p>
-              <div id="action-list" class="action-list">
-                <div class="action-item"><span class="action-number">01</span><div><strong>Reduce sound at the source</strong><p>Lower equipment volume, maintain noisy machinery, or move the activity away from sensitive areas.</p></div></div>
-                <div class="action-item"><span class="action-number">02</span><div><strong>Add distance or a barrier</strong><p>Increase separation and use suitable doors, screens, or acoustic materials where practical.</p></div></div>
-                <div class="action-item"><span class="action-number">03</span><div><strong>Limit exposure and recheck</strong><p>Schedule quieter periods, protect hearing when appropriate, and compare a new reading after changes.</p></div></div>
-              </div>
+              <div id="action-list" class="action-list"></div>
+
               <div class="safety-guidance" role="note">
-                <strong>Safety measures</strong>
-                <p>This analog microphone's index is not calibrated dB(A) and cannot assess hearing risk. If sound is uncomfortable, move away or reduce exposure; use properly fitted hearing protection when appropriate. For workplace compliance, use a calibrated sound-level meter.</p>
+                <strong>Calibration &amp; safety reminder</strong>
+                <p>This analog microphone index is relative—not calibrated dB(A). Use a calibrated sound-level meter for compliance or hearing-risk checks, and wear hearing protection whenever noise feels uncomfortable.</p>
               </div>
-              <p class="source-disclaimer">The analog microphone reports relative signal changes but cannot identify traffic, voices, or machinery without audio classification.</p>
+              <p class="source-disclaimer">Environment presets tailor recommended controls to your installation site; the analog sensor tracks loudness level changes without automatic audio source classification.</p>
             </div>
           </article>
         </section>
@@ -664,8 +966,8 @@
           <div class="panel-pad">
             <div class="panel-title-row">
               <div>
-                <h2 class="panel-title">ESP32 readings</h2>
-                <p class="panel-subtitle">ESP32 relative-loudness samples are logged and saved in this browser.</p>
+                <h2 class="panel-title">ESP32 readings &amp; trend log</h2>
+                <p class="panel-subtitle">Live samples received from the ESP32 are charted and saved locally in this browser.</p>
               </div>
               <div class="history-toolbar">
                 <button id="export-csv" class="button subtle" type="button">
@@ -683,7 +985,7 @@
                   <option value="24">Last 24 hours</option>
                 </select>
               </div>
-              <div id="trend-empty" class="trend-empty">The graph will fill as the ESP32 sends samples.</div>
+              <div id="trend-empty" class="trend-empty">The graph will fill automatically as the ESP32 sends samples.</div>
               <svg id="trend-chart" class="trend-chart" viewBox="0 0 800 250" role="img" aria-label="Relative loudness over time" hidden></svg>
             </div>
             <div class="history-list">
@@ -697,7 +999,40 @@
           </div>
         </section>
 
-        <p class="footer-note"><strong>Live input:</strong> This page polls the ESP32's <code>/api/status</code> endpoint for relative microphone readings and GPS coordinates. Browser and manual locations are optional alternatives.</p>
+        <section id="architecture" class="panel pipeline-panel">
+          <div class="panel-pad">
+            <div class="panel-title-row">
+              <div>
+                <h2 class="panel-title">Hear X hardware &amp; data pipeline</h2>
+                <p class="panel-subtitle">End-to-end IoT signal flow from ESP32 analog capture to live mapping and environment mitigation</p>
+              </div>
+            </div>
+            <div class="pipeline-grid">
+              <div class="pipe-node">
+                <div class="pipe-step">01 · Sensing</div>
+                <div class="pipe-title">Sound Sensor + OLED</div>
+                <div class="pipe-detail">Analog mic <code>OUT → GPIO 34</code> (3.3V max). 128×64 I2C OLED on <code>SDA 21 / SCL 22</code> (<code>0x3C</code>).</div>
+              </div>
+              <div class="pipe-node">
+                <div class="pipe-step">02 · Location</div>
+                <div class="pipe-title">NEO-6M GPS Fix</div>
+                <div class="pipe-detail"><code>GPS TX → GPIO 16</code> (UART2 RX). Coordinates are attached only when a valid fix is present.</div>
+              </div>
+              <div class="pipe-node">
+                <div class="pipe-step">03 · Telemetry</div>
+                <div class="pipe-title">Wi-Fi HTTP POST</div>
+                <div class="pipe-detail">ESP32 averages RMS samples and posts JSON with Bearer token to <code>/api/device/reading</code>.</div>
+              </div>
+              <div class="pipe-node">
+                <div class="pipe-step">04 · Intelligence</div>
+                <div class="pipe-title">Hear X Dashboard</div>
+                <div class="pipe-detail">Polls <code>/api/status</code> every 5s, plots verified map pins, and adapts mitigation by scene.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <p class="footer-note"><strong>Live input:</strong> Hear X polls <code>/api/status</code> for real ESP32 microphone readings and NEO-6M GPS coordinates. Browser and manual locations are optional alternatives.</p>
       </main>
     </div>
   </div>
@@ -711,6 +1046,161 @@
       const STORAGE_KEY = "noise-x-v5-relative-loudness";
       const MANUAL_LOCATION_STORAGE_KEY = "noise-x-manual-location-v1";
       const LOCATION_MODE_STORAGE_KEY = "noise-x-location-mode-v1";
+      const ENVIRONMENT_STORAGE_KEY = "hear-x-environment-v1";
+
+      const ENVIRONMENTS = {
+        traffic: {
+          label: "Road Traffic",
+          sidebarSub: "Tailoring mitigation for outdoor street & vehicle corridors.",
+          focus: "Horn discipline, speed calming, roadside acoustic screens, and green buffers.",
+          waiting: [
+            ["Position mic safely roadside", "Mount the ESP32 away from wind gusts and direct rain while facing the traffic lane."],
+            ["Track rush-hour windows", "Compare baseline quiet hours against morning and evening peak commuter flow."],
+            ["Check GPS sky view", "Ensure the NEO-6M module sees open sky so street hotspot pins stay accurate."]
+          ],
+          low: [
+            ["Record free-flow baseline", "Log this calm street window so peak-hour honking and engine surges stand out clearly."],
+            ["Inspect roadside barriers", "Verify existing trees, hedges, or boundary walls remain intact along pedestrian paths."],
+            ["Log GPS coordinates", "Confirm the road segment pin matches your intended intersection or curb location."]
+          ],
+          moderate: [
+            ["Discourage unnecessary honking", "Deploy No-Honking signage near intersections, schools, and hospital turnoffs."],
+            ["Smooth traffic bottlenecks", "Coordinate signal timing or clear curb obstructions to reduce stop-and-go idling."],
+            ["Add roadside buffering", "Use dense shrubs, planters, or angled acoustic panels between lanes and walkways."]
+          ],
+          high: [
+            ["Target heavy vehicles & horns", "Identify repeated horn bursts or unmuffled exhausts during peak traffic spikes."],
+            ["Install temporary noise screens", "Place portable acoustic barriers or redirect noisy detours away from sensitive zones."],
+            ["Protect nearby interiors", "Close street-facing windows, add weather-stripping seals, and recheck readings."]
+          ]
+        },
+        cafe: {
+          label: "Café & Dining",
+          sidebarSub: "Tailoring mitigation for indoor seating, music & espresso zones.",
+          focus: "Soft acoustic absorption, speaker volume caps, seating zoning, and equipment damping.",
+          waiting: [
+            ["Place sensor in seating zone", "Mount Hear X at ear height away from direct air-conditioning drafts or espresso steam."],
+            ["Map quiet vs. active zones", "Separate study or conversation corners from the service counter and grinder."],
+            ["Establish opening baseline", "Capture readings before morning rush to measure reverberation from empty hard surfaces."]
+          ],
+          low: [
+            ["Maintain calm ambiance", "Keep background playlist levels steady so guests can converse without raising voices."],
+            ["Prevent Lombard effect", "Keep table spacing comfortable so conversations don't escalate volume across the room."],
+            ["Check chair & table pads", "Keep felt glides on chair legs to prevent scraping bursts on tile or wood floors."]
+          ],
+          moderate: [
+            ["Cap speaker volume & aim down", "Angle speakers toward seating zones at moderate gain instead of blasting across hard walls."],
+            ["Add soft acoustic surfaces", "Use wall felt panels, ceiling baffles, curtains, or upholstered booths to cut echo."],
+            ["Dampen counter equipment", "Place silicone anti-vibration mats under blenders, grinders, and espresso knock-boxes."]
+          ],
+          high: [
+            ["Lower music & PA gain immediately", "Reduce background audio during busy seating so patrons stop shouting over speakers."],
+            ["Isolate kitchen & blender bursts", "Close pass-through doors or add acoustic shrouds around high-RPM blenders."],
+            ["Re-balance seating & recheck", "Guide quiet-seeking guests to buffered corners and verify the relative index drops."]
+          ]
+        },
+        construction: {
+          label: "Construction",
+          sidebarSub: "Tailoring mitigation for drilling, generators & site perimeters.",
+          focus: "Acoustic hoardings, generator enclosures, daytime scheduling, and equipment mufflers.",
+          waiting: [
+            ["Mount at site perimeter", "Position the node along the boundary facing nearby residences, offices, or classrooms."],
+            ["Check power & weather shield", "Use a ventilated, rain-protected enclosure with 3.3V-safe microphone wiring."],
+            ["Log site pin manually if indoors", "Use Manual pin or Browser GPS if concrete structures block the NEO-6M GPS fix."]
+          ],
+          low: [
+            ["Verify idle-period baseline", "Capture off-shift readings to separate ambient street noise from active site work."],
+            ["Inspect tool mufflers early", "Check exhaust silencers and blade guards before heavy cutting or breaking begins."],
+            ["Confirm permitted work hours", "Align noisy concrete cutting or jackhammer tasks strictly inside approved daytime windows."]
+          ],
+          moderate: [
+            ["Erect acoustic perimeter blankets", "Hang mass-loaded vinyl or padded hoarding panels between active tools and neighbors."],
+            ["Enclose portable generators", "Place compressors and generators inside three-sided acoustic baffles facing away from homes."],
+            ["Use vibration isolation pads", "Rest stationary pumps and saws on rubber mats to cut structure-borne rumble."]
+          ],
+          high: [
+            ["Pause or stagger peak tools", "Avoid running multiple breakers, saws, and generators simultaneously at peak hours."],
+            ["Enforce hearing PPE on site", "Verify workers near active machinery use properly fitted ear protection and check with a dB(A) meter."],
+            ["Move barriers closer to source", "Reposition portable acoustic screens directly around the noisy task and recheck perimeter readings."]
+          ]
+        },
+        industrial: {
+          label: "Industrial",
+          sidebarSub: "Tailoring mitigation for motors, presses & workshop floors.",
+          focus: "Machine enclosures, bearing maintenance, vibration mounts, and operator protection.",
+          waiting: [
+            ["Position near workstation", "Place the ESP32 safely away from metal filings, coolant spray, and high EMI motors."],
+            ["Record idle vs. load shift", "Measure shop floor baseline before machines spin up to spot mechanical anomalies."],
+            ["Keep calibrated meter handy", "Pair relative trends with a calibrated SPL meter for workplace safety compliance."]
+          ],
+          low: [
+            ["Log baseline machine hum", "Use steady low readings as a health reference to detect future bearing or belt wear."],
+            ["Lubricate & tighten guards", "Prevent loose sheet-metal panels and dry bearings from rattling during production."],
+            ["Mark clear acoustic zones", "Keep quiet inspection benches separated from heavy fabrication bays."]
+          ],
+          moderate: [
+            ["Fit anti-vibration mounts", "Mount compressors, lathes, and presses on elastomeric pads to stop floor resonance."],
+            ["Install intake/exhaust silencers", "Add pneumatic exhaust mufflers on air valves and compressed-air blow-off nozzles."],
+            ["Add machine shrouds", "Use lined partial enclosures or heavy strip curtains around noisy cutting stations."]
+          ],
+          high: [
+            ["Inspect for mechanical faults", "Check sudden spikes for worn bearings, misaligned belts, or failing exhaust mufflers."],
+            ["Rotate shifts & mandate PPE", "Require rated ear protection in high-output bays and verify exposure with a calibrated meter."],
+            ["Isolate source & re-measure", "Shut or enclose the loudest machine temporarily to confirm which unit drives the spike."]
+          ]
+        },
+        campus: {
+          label: "Campus & Study",
+          sidebarSub: "Tailoring mitigation for libraries, labs & classroom corridors.",
+          focus: "Quiet-zone zoning, corridor door seals, event scheduling, and acoustic partitions.",
+          waiting: [
+            ["Mount in study or corridor zone", "Install Hear X in the reading hall, lab, or hallway facing campus foot traffic."],
+            ["Pin campus building on map", "Use Manual pin if indoor concrete ceilings prevent a NEO-6M satellite lock."],
+            ["Track class-change intervals", "Observe how readings change between quiet lecture blocks and hallway transitions."]
+          ],
+          low: [
+            ["Preserve deep-focus baseline", "Keep HVAC fan speeds steady and remind users to keep devices on silent mode."],
+            ["Check door closers", "Ensure soft-close dampers prevent hallway doors from slamming during quiet hours."],
+            ["Log exam-period norms", "Save quiet-day trends as a benchmark for library and lab administrators."]
+          ],
+          moderate: [
+            ["Add corridor acoustic seals", "Install foam weather-stripping on classroom doors to block hallway chatter."],
+            ["Use soft desk dividers", "Place felt desktop partitions or cork boards in collaborative study areas to damp voices."],
+            ["Post quiet-zone cues", "Place clear visual reminders near stairwells, vending areas, and library entrances."]
+          ],
+          high: [
+            ["Redirect group chatter & events", "Move loud group discussions or corridor gatherings to designated student lounges."],
+            ["Check nearby outdoor grounds", "Close windows facing campus lawns, maintenance mowers, or road gates."],
+            ["Verify reading drop", "Confirm the relative index settles back toward baseline after closing doors or relocating groups."]
+          ]
+        },
+        event: {
+          label: "Events & Public",
+          sidebarSub: "Tailoring mitigation for PA systems, stages & community areas.",
+          focus: "Directional speaker aiming, limiter caps, curfew cutoffs, and residential buffers.",
+          waiting: [
+            ["Monitor audience & boundary", "Place one reference position near the mixing desk or facing nearby residential blocks."],
+            ["Agree on cutoff schedules", "Coordinate clear event start and curfew stop times before soundcheck begins."],
+            ["Verify GPS location tag", "Confirm the venue pin is accurately logged before gates open."]
+          ],
+          low: [
+            ["Run controlled soundcheck", "Test microphone and subwoofer balance early before crowd noise builds up."],
+            ["Aim PA arrays inward", "Point loudspeakers slightly downward toward the audience and away from neighboring homes."],
+            ["Lock baseline log", "Record pre-event ambient levels to compare community impact fairly."]
+          ],
+          moderate: [
+            ["Engage mixer volume limiter", "Cap master bus gain and trim excessive sub-bass that travels through walls."],
+            ["Use distributed smaller speakers", "Run lower-volume delay speakers instead of overdriving one loud stage stack."],
+            ["Monitor boundary trends", "Watch the Hear X trend graph every 15 minutes as crowd energy rises."]
+          ],
+          high: [
+            ["Throttle PA & subwoofer output", "Immediately pull down master faders and low-frequency EQ to stop boundary spillover."],
+            ["Enforce curfew & acoustic doors", "Close venue doors/curtains and transition to low-volume announcements near cutoff time."],
+            ["Protect stage crew & front row", "Ensure staff near speakers wear ear protection and recheck levels with a calibrated meter."]
+          ]
+        }
+      };
+
       const refs = {
         connection: document.getElementById("connection-pill"),
         connectionText: document.getElementById("connection-text"),
@@ -723,6 +1213,7 @@
         logStatus: document.getElementById("log-status"),
         measurementNote: document.getElementById("measurement-note"),
         todayCount: document.getElementById("today-count"),
+        todayAvg: document.getElementById("today-avg"),
         todaySummary: document.getElementById("today-summary"),
         peakValue: document.getElementById("peak-value"),
         peakTime: document.getElementById("peak-time"),
@@ -749,6 +1240,14 @@
         mitigationStatus: document.getElementById("mitigation-status"),
         mitigationIntro: document.getElementById("mitigation-intro"),
         actionList: document.getElementById("action-list"),
+        envSelector: document.getElementById("env-selector"),
+        envActiveBadge: document.getElementById("env-active-badge"),
+        envFocusNote: document.getElementById("env-focus-note"),
+        topSceneName: document.getElementById("top-scene-name"),
+        sidebarSceneName: document.getElementById("sidebar-scene-name"),
+        sidebarSceneSub: document.getElementById("sidebar-scene-sub"),
+        spectrumBars: document.getElementById("spectrum-bars"),
+        spectrumLabel: document.getElementById("spectrum-label"),
         toast: document.getElementById("toast")
       };
 
@@ -759,6 +1258,7 @@
         locationWatchId: null,
         manualLocation: loadManualLocation(),
         locationMode: loadLocationMode(),
+        environment: loadEnvironment(),
         lastMapKey: null,
         currentLevel: null,
         receiverOnline: false,
@@ -766,6 +1266,69 @@
         lastDeviceSampleKey: null,
         lastDeviceAt: null
       };
+
+      function initSpectrumBars() {
+        refs.spectrumBars.replaceChildren();
+        for (let i = 0; i < 20; i++) {
+          const bar = document.createElement("div");
+          bar.className = "spec-bar";
+          bar.style.setProperty("--i", String(i));
+          refs.spectrumBars.append(bar);
+        }
+        updateSpectrumBars(null);
+      }
+
+      function updateSpectrumBars(level) {
+        const bars = refs.spectrumBars.children;
+        const weights = [0.42, 0.58, 0.72, 0.86, 0.65, 0.94, 0.8, 0.98, 0.74, 0.9, 1.0, 0.85, 0.92, 0.76, 0.88, 0.64, 0.82, 0.68, 0.52, 0.38];
+        if (level === null || !Number.isFinite(level)) {
+          refs.spectrumLabel.textContent = "Standby";
+          for (let i = 0; i < bars.length; i++) {
+            bars[i].style.setProperty("--bar-h", Math.round(14 + weights[i] * 22) + "%");
+          }
+          return;
+        }
+        refs.spectrumLabel.textContent = level < 25 ? "Quiet field" : level < 50 ? "Active field" : level < 75 ? "Elevated field" : "Peak field";
+        const scaled = Math.max(12, Math.min(100, level));
+        for (let i = 0; i < bars.length; i++) {
+          const height = Math.max(12, Math.min(100, Math.round(scaled * weights[i])));
+          bars[i].style.setProperty("--bar-h", height + "%");
+        }
+      }
+
+      function loadEnvironment() {
+        try {
+          const saved = localStorage.getItem(ENVIRONMENT_STORAGE_KEY);
+          return saved && ENVIRONMENTS[saved] ? saved : "traffic";
+        } catch (_) {
+          return "traffic";
+        }
+      }
+
+      function setEnvironment(envKey) {
+        if (!ENVIRONMENTS[envKey]) return;
+        state.environment = envKey;
+        try {
+          localStorage.setItem(ENVIRONMENT_STORAGE_KEY, envKey);
+        } catch (_) {}
+        updateEnvironmentControls();
+        renderMitigation(state.currentLevel !== null ? state.currentLevel : (state.readings[0] ? Number(state.readings[0].level) : null));
+        showToast("Mitigation updated for " + ENVIRONMENTS[envKey].label + ".");
+      }
+
+      function updateEnvironmentControls() {
+        const env = ENVIRONMENTS[state.environment] || ENVIRONMENTS.traffic;
+        refs.envActiveBadge.textContent = "Active: " + env.label;
+        refs.envFocusNote.textContent = env.focus;
+        refs.topSceneName.textContent = env.label;
+        refs.sidebarSceneName.textContent = env.label;
+        refs.sidebarSceneSub.textContent = env.sidebarSub;
+        refs.envSelector.querySelectorAll(".env-pill").forEach(btn => {
+          const active = btn.dataset.env === state.environment;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+      }
 
       function loadManualLocation() {
         try {
@@ -783,7 +1346,6 @@
           };
         } catch (error) {
           console.error("Could not load the saved manual location.", error);
-          showToast("Could not load the saved manual location. Enter it again.");
           return null;
         }
       }
@@ -792,9 +1354,7 @@
         try {
           const saved = localStorage.getItem(LOCATION_MODE_STORAGE_KEY);
           return saved === "manual" || saved === "browser" ? saved : "device";
-        } catch (error) {
-          console.error("Could not load the saved location mode.", error);
-          showToast("Could not restore the location mode. ESP32 GPS is selected.");
+        } catch (_) {
           return "device";
         }
       }
@@ -802,10 +1362,7 @@
       function saveLocationMode() {
         try {
           localStorage.setItem(LOCATION_MODE_STORAGE_KEY, state.locationMode);
-        } catch (error) {
-          console.error("Could not save the selected location mode.", error);
-          showToast("Location mode will reset when this page is reloaded.");
-        }
+        } catch (_) {}
       }
 
       function loadReadings() {
@@ -840,18 +1397,7 @@
 
       function saveReadings() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.readings.slice(0, 20000).map(item => ({
-            level: item.level,
-            source: "ESP32",
-            timestamp: item.timestamp,
-            event: item.event || "Sound reading",
-            latitude: item.latitude,
-            longitude: item.longitude,
-            accuracy: item.accuracy,
-            locationSource: item.locationSource || "None",
-            placeName: item.placeName || "",
-            place: item.place || "Google Maps location not shared"
-          }))));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.readings.slice(0, 20000)));
           return true;
         } catch (_) {
           showToast("Could not save in this browser. Check storage permissions.");
@@ -946,8 +1492,10 @@
         const today = sorted.filter(item => new Date(item.timestamp).toDateString() === todayKey);
         const latest = sorted[0];
         const peak = today.reduce((max, item) => Math.max(max, Number(item.level)), -Infinity);
+        const avg = today.length ? today.reduce((sum, item) => sum + Number(item.level), 0) / today.length : NaN;
 
         refs.todayCount.textContent = String(today.length);
+        refs.todayAvg.textContent = Number.isFinite(avg) ? "Session avg: " + avg.toFixed(1) : "Session avg: --";
         refs.todaySummary.textContent = today.length ? "New readings logged" : "No data yet";
         refs.peakValue.innerHTML = Number.isFinite(peak)
           ? escapeText(peak.toFixed(1)) + ' <span style="font-size:11px;color:#8d9bb2;font-weight:600">index</span>'
@@ -1131,6 +1679,12 @@
         refs.gauge.setAttribute("aria-label", reading === null ? "No relative loudness reading available" : "Relative loudness index " + reading.toFixed(1) + " out of 100");
         refs.gauge.style.setProperty("--gauge-angle", reading === null ? "0deg" : Math.max(0, Math.min(280, reading / 100 * 280)) + "deg");
 
+        const color = reading === null
+          ? "#66e4ee"
+          : reading < 25 ? "#66e4ee" : reading < 50 ? "#4ade80" : reading < 75 ? "#ffb45a" : "#ff7089";
+        document.documentElement.style.setProperty("--gauge-color", color);
+        updateSpectrumBars(reading);
+
         if (reading === null) {
           refs.sensorState.className = "sensor-state";
           refs.sensorState.textContent = "Awaiting sensor";
@@ -1148,39 +1702,29 @@
       }
 
       function renderMitigation(value) {
+        const env = ENVIRONMENTS[state.environment] || ENVIRONMENTS.traffic;
+        const num = value === null || value === undefined ? NaN : Number(value);
         let actions;
-        if (value === null || !Number.isFinite(Number(value))) {
-          refs.mitigationStatus.textContent = "Ready when measured";
-          refs.mitigationIntro.textContent = "Connect an analog-output microphone to compare relative loudness changes. This index is not a calibrated sound-pressure measurement.";
-          actions = [
-            ["Reduce sound at the source", "Lower equipment volume, maintain noisy machinery, or move activity away from sensitive areas."],
-            ["Add distance or a barrier", "Increase separation and use suitable doors, screens, or acoustic materials where practical."],
-            ["Use a calibrated meter for exposure", "This relative index is not suitable for hearing-risk or compliance measurements."]
-          ];
-        } else if (Number(value) >= 75) {
-          refs.mitigationStatus.textContent = "High relative level";
-          refs.mitigationIntro.textContent = "This microphone reports a high relative signal. Compare it at the same position; it is not dB(A).";
-          actions = [
-            ["Check the likely source", "Look for nearby equipment or activity that changed when the relative level rose."],
-            ["Reduce sound at the source", "Lower equipment volume or pause noisy activity if safe, then compare the reading."],
-            ["Compare after changes", "Keep sensor position consistent and see whether the relative index falls."]
-          ];
-        } else if (Number(value) >= 40) {
-          refs.mitigationStatus.textContent = "Noticeable relative level";
-          refs.mitigationIntro.textContent = "The microphone reports a noticeable signal. Keep its position and gain consistent when comparing readings.";
-          actions = [
-            ["Find the dominant source", "Compare readings near likely sources and note when the relative level rises."],
-            ["Control the transmission path", "Close doors, add separation, or use suitable acoustic barriers where feasible."],
-            ["Compare after changes", "Keep the sensor in the same position and note whether the index changes."]
-          ];
+        if (!Number.isFinite(num)) {
+          refs.mitigationStatus.className = "mitigation-status";
+          refs.mitigationStatus.textContent = env.label + " · Ready";
+          refs.mitigationIntro.textContent = "Showing " + env.label + " setup & baseline checks. Live readings will automatically escalate these steps when needed.";
+          actions = env.waiting;
+        } else if (num >= 75) {
+          refs.mitigationStatus.className = "mitigation-status high";
+          refs.mitigationStatus.textContent = "High level · " + env.label;
+          refs.mitigationIntro.textContent = "High relative signal (" + num.toFixed(1) + " / 100) detected in " + env.label + " mode. Apply immediate source and barrier steps below.";
+          actions = env.high;
+        } else if (num >= 40) {
+          refs.mitigationStatus.className = "mitigation-status elevated";
+          refs.mitigationStatus.textContent = "Noticeable · " + env.label;
+          refs.mitigationIntro.textContent = "Noticeable relative signal (" + num.toFixed(1) + " / 100) in " + env.label + " mode. Optimize layout and acoustic damping using these steps.";
+          actions = env.moderate;
         } else {
-          refs.mitigationStatus.textContent = "Low relative level";
-          refs.mitigationIntro.textContent = "Use this as a sensor-specific baseline. Relative values are useful for comparison, not absolute sound exposure.";
-          actions = [
-            ["Keep a baseline", "Record levels from consistent positions and times so changes can be compared."],
-            ["Check for intermittent peaks", "Review readings during busy periods; an average may hide short noisy events."],
-            ["Choose a targeted control", "Address the source first, then recheck rather than applying a barrier without measurement."]
-          ];
+          refs.mitigationStatus.className = "mitigation-status";
+          refs.mitigationStatus.textContent = "Low baseline · " + env.label;
+          refs.mitigationIntro.textContent = "Low relative signal (" + num.toFixed(1) + " / 100) in " + env.label + " mode. Maintain this baseline and monitor peak periods.";
+          actions = env.low;
         }
 
         refs.actionList.replaceChildren();
@@ -1236,7 +1780,7 @@
           refs.locationFootnote.textContent = isManualLocation
             ? "Enter latitude and longitude to place a manual pin. New readings will use the manual location."
             : isDeviceLocation
-              ? "No fix received from the ESP32 GPS yet. Check the NEO-6M wiring and uploaded firmware; the module needs a clear view of the sky."
+              ? "No fix received from the ESP32 GPS yet. Check NEO-6M wiring (TX → GPIO 16); the module needs a clear view of the sky."
               : "The map is visible at world view. Start browser GPS to center it on your location and pin coordinates to readings.";
           refs.openMaps.href = "https://www.google.com/maps";
           return;
@@ -1269,10 +1813,10 @@
           : isDeviceLocation ? "ESP32 coordinates" : "Browser GPS coordinates";
         refs.locationCoordsSummary.textContent = coordinates;
         refs.locationFootnote.textContent = isManualLocation
-          ? "New readings use this manual pin. Place name and coordinates are saved only in this browser; live GPS is paused in Manual mode."
+          ? "New readings use this manual pin. Place name and coordinates are saved only in this browser."
           : isDeviceLocation
-            ? "Coordinates are reported by the ESP32 GPS module with its sound readings."
-            : "Readings are pinned to the latest browser GPS coordinates. Coordinates stay in this browser and are not sent to the server.";
+            ? "Coordinates are reported by the ESP32 NEO-6M GPS module with its sound readings."
+            : "Readings are pinned to the latest browser GPS coordinates in this browser.";
         refs.openMaps.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(latitude + "," + longitude);
       }
 
@@ -1302,11 +1846,9 @@
         updateLocationModeControls();
         if (mode === "browser") {
           if (state.locationWatchId === null) locateBrowser();
-        } else {
-          if (state.locationWatchId !== null && navigator.geolocation) {
-            navigator.geolocation.clearWatch(state.locationWatchId);
-            state.locationWatchId = null;
-          }
+        } else if (state.locationWatchId !== null && navigator.geolocation) {
+          navigator.geolocation.clearWatch(state.locationWatchId);
+          state.locationWatchId = null;
         }
         updateLocationModeControls();
         renderMap();
@@ -1335,27 +1877,18 @@
           accuracy: null,
           placeName: refs.manualPlaceName.value.trim().slice(0, 80)
         };
-        let locationSaved = true;
         try {
           localStorage.setItem(MANUAL_LOCATION_STORAGE_KEY, JSON.stringify(state.manualLocation));
-        } catch (error) {
-          console.error("Could not save the manual location.", error);
-          locationSaved = false;
-        }
+        } catch (_) {}
         setLocationMode("manual");
-        showToast(locationSaved
-          ? "Manual pin set. New readings will use this location."
-          : "Manual pin set for this page, but could not be saved in this browser.");
+        showToast("Manual pin set. New readings will use this location.");
       }
 
       function clearManualLocation() {
         state.manualLocation = null;
         try {
           localStorage.removeItem(MANUAL_LOCATION_STORAGE_KEY);
-        } catch (error) {
-          console.error("Could not clear the saved manual location.", error);
-          showToast("Could not clear the saved manual location from this browser.");
-        }
+        } catch (_) {}
         updateLocationModeControls();
         renderMap();
       }
@@ -1370,8 +1903,7 @@
         }
 
         if (!window.isSecureContext || !navigator.geolocation) {
-          showToast("Browser GPS needs HTTPS or localhost. Use ESP32 GPS at this address instead.");
-          window.open("https://www.google.com/maps", "_blank", "noopener");
+          showToast("Browser GPS needs HTTPS or localhost. Use ESP32 GPS or Manual pin here.");
           return;
         }
 
@@ -1482,7 +2014,7 @@
 
       async function pollReceiver() {
         if (location.protocol === "file:") {
-          updateConnection(false, "Open this page at the ESP32 IP");
+          updateConnection(false, "Open this page via server");
           return;
         }
         try {
@@ -1508,8 +2040,8 @@
           updateConnection(false, "ESP32 not connected");
           refs.sensorState.className = "sensor-state stale";
           refs.sensorState.textContent = "API offline";
-          refs.lastSignal.textContent = "Cannot reach ESP32";
-          refs.measurementNote.innerHTML = "<strong>Noise X cannot reach the ESP32 API.</strong> Open this page at the ESP32's IP while connected to the same Wi-Fi.";
+          refs.lastSignal.textContent = "Cannot reach API";
+          refs.measurementNote.innerHTML = "<strong>Hear X cannot reach the ESP32 API.</strong> Open this page at the server or ESP32 IP while connected to the same Wi-Fi.";
         }
       }
 
@@ -1519,11 +2051,13 @@
           showToast("No saved readings to export.");
           return;
         }
-        const rows = [["timestamp", "relative_loudness_index_0_to_100", "event", "location_source", "place_name", "latitude", "longitude", "accuracy_m"]];
+        const envLabel = (ENVIRONMENTS[state.environment] || ENVIRONMENTS.traffic).label;
+        const rows = [["timestamp", "relative_loudness_index_0_to_100", "event", "environment", "location_source", "place_name", "latitude", "longitude", "accuracy_m"]];
         items.forEach(item => rows.push([
           item.timestamp,
           Number(item.level).toFixed(1),
           item.event || "Sound reading",
+          envLabel,
           item.locationSource || "None",
           item.placeName || "",
           item.latitude ?? "",
@@ -1534,11 +2068,14 @@
         const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
         const link = document.createElement("a");
         link.href = url;
-        link.download = "noise-x-readings.csv";
+        link.download = "hear-x-readings.csv";
         link.click();
         URL.revokeObjectURL(url);
       }
 
+      refs.envSelector.querySelectorAll(".env-pill").forEach(button => {
+        button.addEventListener("click", () => setEnvironment(button.dataset.env));
+      });
       document.getElementById("locate-browser").addEventListener("click", () => {
         if (state.locationMode !== "browser") setLocationMode("browser");
         else locateBrowser();
@@ -1555,7 +2092,7 @@
           showToast("The reading log is already empty.");
           return;
         }
-        if (!window.confirm("Clear all Noise X readings saved in this browser?")) return;
+        if (!window.confirm("Clear all Hear X readings saved in this browser?")) return;
         state.readings = [];
         state.currentLevel = null;
         saveReadings();
@@ -1580,6 +2117,8 @@
         }
       });
 
+      initSpectrumBars();
+      updateEnvironmentControls();
       updateLocationModeControls();
       render();
       renderMap();

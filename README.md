@@ -1,15 +1,15 @@
-# Noise X
+# Hear X
 
-Noise X is a local dashboard and ESP32 sound-monitor project. The browser dashboard plots a relative microphone index and optional ESP32 GPS coordinates. It does not measure calibrated dB(A) or assess hearing safety.
+Hear X is a local dashboard and ESP32 sound-monitor project. The browser dashboard plots a relative microphone index and optional ESP32 GPS coordinates. It does not measure calibrated dB(A) or assess hearing safety.
 
 ## PC dashboard server
 
 Install Node.js, then run these commands from the project directory in PowerShell:
 
 ```powershell
-$env:NOISEX_BIND = "0.0.0.0"
-$env:NOISEX_PORT = "8080"
-$env:NOISEX_ALLOWED_CLIENTS = "YOUR_PC_IP,YOUR_ESP32_IP"
+$env:HEARX_BIND = "0.0.0.0"
+$env:HEARX_PORT = "8080"
+$env:HEARX_ALLOWED_CLIENTS = "YOUR_PC_IP,YOUR_ESP32_IP"
 node .\server.js
 ```
 

@@ -5,27 +5,27 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 
-const HOST = process.env.NOISEX_BIND || "0.0.0.0";
-const PORT = Number(process.env.NOISEX_PORT || 8080);
+const HOST = process.env.HEARX_BIND || process.env.NOISEX_BIND || "0.0.0.0";
+const PORT = Number(process.env.HEARX_PORT || process.env.NOISEX_PORT || 8080);
 const MAX_BODY_BYTES = 8192;
 const TOKEN_FILE = path.join(__dirname, ".noisex-device-token");
 const INDEX_FILE = path.join(__dirname, "index.html");
 const ALLOWED_CLIENTS = new Set(
-  (process.env.NOISEX_ALLOWED_CLIENTS || "")
+  (process.env.HEARX_ALLOWED_CLIENTS || process.env.NOISEX_ALLOWED_CLIENTS || "")
     .split(",")
     .map(address => address.trim())
     .filter(Boolean)
 );
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
-  throw new Error("NOISEX_PORT must be a valid TCP port.");
+  throw new Error("HEARX_PORT / NOISEX_PORT must be a valid TCP port.");
 }
 
 function loadDeviceToken() {
-  const configured = process.env.NOISEX_DEVICE_TOKEN;
+  const configured = process.env.HEARX_DEVICE_TOKEN || process.env.NOISEX_DEVICE_TOKEN;
   if (configured) {
     if (configured.trim().length < 32) {
-      throw new Error("NOISEX_DEVICE_TOKEN must be at least 32 characters.");
+      throw new Error("HEARX_DEVICE_TOKEN / NOISEX_DEVICE_TOKEN must be at least 32 characters.");
     }
     return configured.trim();
   }
@@ -200,7 +200,7 @@ async function handleRequest(request, response) {
 
     const deviceId = typeof body.deviceId === "string" && body.deviceId.trim()
       ? body.deviceId.trim().slice(0, 80)
-      : "NoiseX-ESP32";
+      : "HearX-ESP32";
     latestReading = {
       deviceId,
       relativeLevel: Math.round(body.relativeLevel * 10) / 10,
@@ -233,15 +233,15 @@ const server = http.createServer((request, response) => {
 });
 
 server.on("error", error => {
-  console.error("Noise X server failed:", error.message);
+  console.error("Hear X server failed:", error.message);
   process.exitCode = 1;
 });
 
 server.listen(PORT, HOST, () => {
-  console.log("Noise X server listening at http://" + HOST + ":" + PORT + "/");
+  console.log("Hear X server listening at http://" + HOST + ":" + PORT + "/");
   console.log("Device readings require Authorization: Bearer <device token>.");
   if (HOST === "127.0.0.1" || HOST === "localhost") {
-    console.log("For Wi-Fi access, set NOISEX_BIND to this computer's LAN IPv4 and NOISEX_ALLOWED_CLIENTS to trusted client IPv4 addresses.");
+    console.log("For Wi-Fi access, set HEARX_BIND to this computer's LAN IPv4 and HEARX_ALLOWED_CLIENTS to trusted client IPv4 addresses.");
   }
   if (HOST !== "127.0.0.1" && HOST !== "localhost") {
     console.log("Allowed network clients: " + (ALLOWED_CLIENTS.size ? [...ALLOWED_CLIENTS].join(", ") : "none"));

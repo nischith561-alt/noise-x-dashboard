@@ -16,7 +16,7 @@ const char *WIFI_SSID = "YOUR_WIFI_NAME";
 const char *WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 const char *SERVER_URL = "http://YOUR_PC_IP:8080/api/device/reading";
 const char *DEVICE_TOKEN = "PASTE_TOKEN_FROM_.noisex-device-token";
-const char *DEVICE_ID = "NoiseX-ESP32";
+const char *DEVICE_ID = "HearX-ESP32";
 
 WebServer dashboard(80);
 bool hasLatestReading = false;
@@ -65,9 +65,9 @@ void drawLogoSplash() {
   }
 
   display.setTextSize(2);
-  display.setCursor(17, 31);
-  display.print("NOISE");
-  display.setCursor(91, 31);
+  display.setCursor(23, 31);
+  display.print("HEAR");
+  display.setCursor(85, 31);
   display.print("X");
   display.drawLine(12, 56, 116, 56, SSD1306_WHITE);
   display.display();
@@ -80,7 +80,7 @@ void updateOled() {
   display.setTextColor(SSD1306_WHITE);
   display.setTextSize(1);
   display.setCursor(0, 0);
-  display.print("NOISE X");
+  display.print("HEAR X");
   display.setCursor(78, 0);
   display.print(WiFi.status() == WL_CONNECTED ? "WIFI OK" : "WIFI OFF");
   display.drawLine(0, 11, 127, 11, SSD1306_WHITE);
@@ -252,7 +252,7 @@ void startDashboardServer() {
     dashboard.send(404, "text/plain", "Not found");
   });
   dashboard.begin();
-  Serial.println("Noise X dashboard server started on port 80.");
+  Serial.println("Hear X dashboard server started on port 80.");
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("Open http://");
     Serial.print(WiFi.localIP());
